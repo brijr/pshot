@@ -33,7 +33,8 @@ win over the defaults here.
 
 - Every shot in a set shows **different content**. Never the same hero in eight costumes.
 - Desktop viewports of 1280×800 or smaller, so UI reads at thumbnail size. `bleed` and `detail` for scale.
-- Close-ups: `layout: bleed` with `edge: corner, zoom: 1.3–1.5`. For centered-column sites, use a narrower
+- Close-ups: `layout: bleed` with `edge: corner, zoom: 1.3–1.5`. Pick the corner that keeps the subject in view
+  (`bottom-left` for a right-hand panel); `edge: all` + `focus` for a full-canvas close-up. For centered-column sites, use a narrower
   viewport so the content stays in frame.
 - `scheme: cross` (light UI on the dark canvas and vice versa) is often the most striking hero when the UI's
   background is close to the canvas color.

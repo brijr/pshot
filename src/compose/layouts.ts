@@ -64,38 +64,49 @@ function uiWidth(a: Asset): number {
 }
 
 /**
- * Screen runs off the canvas. edge: bottom | right | corner.
+ * Screen runs off the canvas. `edge` names the sides it runs off: bottom | top | left | right, a corner
+ * (bottom-right, bottom-left, top-right, top-left; `corner` is bottom-right), or `all` (a close-up that
+ * fills the canvas, with no window edge in view).
  * `zoom` sizes the screen relative to its real UI size (1 = UI at 1 canvas px per CSS px), so the UI
  * reads big and the rest runs off the edge; otherwise `size` is a fraction of the canvas.
- * `inset` (or `insetX` / `insetY`) is where the visible corner sits.
+ * `inset` (or `insetX` / `insetY`) is where the visible corner sits, measured from its own canvas edge.
+ * `focus: [x, y]` (0–1 of the UI) is the point placed at the canvas center for `all`, and along the
+ * centered axis for a single edge (default the middle).
  */
 const bleed: LayoutFn = ([a], W, H, o) => {
   const asset = a!;
   const aspect = aspectOf(asset);
-  const edge = o.edge ?? "bottom";
+  const edge: string = o.edge === "corner" ? "bottom-right" : (o.edge ?? "bottom");
+  const all = edge === "all";
+  const offX = all ? "both" : edge.includes("right") ? "right" : edge.includes("left") ? "left" : null;
+  const offY = all ? "both" : edge.includes("bottom") ? "bottom" : edge.includes("top") ? "top" : null;
   const inset = o.inset ?? 0.12;
-  if (o.zoom) {
-    let w = uiWidth(asset) * o.zoom * (aspect / (asset.width / asset.height));
-    const x = edge === "bottom" ? (W - w) / 2 : W * (o.insetX ?? inset);
-    let y = edge === "right" ? (H - w / aspect) / 2 : H * (o.insetY ?? inset);
-    if (edge === "corner") {
-      // A corner bleed must run off both the right and bottom edges, by at least `bleedMin`.
-      const m = 1 + (o.bleedMin ?? 0.06);
-      w = Math.max(w, W * m - x, (H * m - y) * aspect);
-    }
-    if (edge === "right") y = (H - w / aspect) / 2;
-    return { items: [{ asset, rect: { x, y, w, h: w / aspect } }] };
+  const ix = W * (o.insetX ?? inset);
+  const iy = H * (o.insetY ?? inset);
+  const [fx, fy] = (o.focus as [number, number] | undefined) ?? [0.5, 0.5];
+
+  let w: number;
+  if (o.zoom) w = uiWidth(asset) * o.zoom * (aspect / (asset.width / asset.height));
+  else if (all) w = Math.max(W, H * aspect) * (o.size ?? 1.5);
+  else if (offX && offY) w = W * (o.size ?? 0.94);
+  else if (offX) w = H * (o.size ?? 0.8) * aspect;
+  else w = W * (o.size ?? 0.84);
+
+  if (all) {
+    // Cover the whole canvas, then keep the focus point centered as far as the edges allow.
+    w = Math.max(w, W, H * aspect);
+  } else if (offX && offY && o.zoom) {
+    // A corner bleed must run off both of its edges, by at least `bleedMin`.
+    const m = 1 + (o.bleedMin ?? 0.06);
+    w = Math.max(w, W * m - ix, (H * m - iy) * aspect);
   }
-  if (edge === "right") {
-    const h = H * (o.size ?? 0.8);
-    return { items: [{ asset, rect: { x: W * inset, y: (H - h) / 2, w: h * aspect, h } }] };
-  }
-  if (edge === "corner") {
-    const w = W * (o.size ?? 0.94);
-    return { items: [{ asset, rect: { x: W * (o.insetX ?? inset), y: H * (o.insetY ?? inset), w, h: w / aspect } }] };
-  }
-  const w = W * (o.size ?? 0.84);
-  return { items: [{ asset, rect: { x: (W - w) / 2, y: H * inset, w, h: w / aspect } }] };
+  const h = w / aspect;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const along = (span: number, size: number, f: number) => clamp(span / 2 - f * size, Math.min(0, span - size), Math.max(0, span - size));
+
+  const x = offX === "right" ? ix : offX === "left" ? W - ix - w : offX === "both" ? along(W, w, fx) : o.focus ? along(W, w, fx) : (W - w) / 2;
+  const y = offY === "bottom" ? iy : offY === "top" ? H - iy - h : offY === "both" ? along(H, h, fy) : o.focus ? along(H, h, fy) : (H - h) / 2;
+  return { items: [{ asset, rect: { x, y, w, h } }] };
 };
 
 /** Equal-height row, centered (desktop + mobile, three phones, …). */

@@ -133,7 +133,7 @@ source:
 |---|---|---|
 | `single` | One screen, centered. `height` sizes by canvas height (a consistent scale across a set); `optical` centers the artwork's visual mass instead of its box. | `fill`, `height`, `optical`, `offsetX`, `offsetY` |
 | `detail` | Like single, tighter. Pair with `crop` or `selector`. | `fill` |
-| `bleed` | The screen runs off the canvas. `edge: corner` with `zoom` makes close-ups where the UI reads big and runs off the right and bottom edges; with `size` and `bare` it makes a giant mark running off the corner. | `edge` (`bottom`, `right`, `corner`), `size`, `zoom`, `inset`, `insetX`, `insetY` |
+| `bleed` | The screen runs off the canvas. `edge` names the sides it runs off: an edge, a corner, or `all`. A corner with `zoom` makes close-ups where the UI reads big; pick the corner that keeps the part you want in view (`bottom-left` shows a right-hand panel). `all` fills the canvas with no window edge in view, centered on `focus` (`[x, y]`, 0–1 of the UI). With `size` and `bare` it makes a giant mark running off the corner. | `edge` (`bottom`, `top`, `left`, `right`, `corner` = `bottom-right`, `bottom-left`, `top-right`, `top-left`, `all`), `focus`, `size`, `zoom`, `inset`, `insetX`, `insetY` |
 | `duo` | Two screens. Unframed: an equal-height row. With frames: the second device sits in front of the first. | `scale`, `overlap`, `dropB` |
 | `row` | Equal-height row. | `gap`, `fill` |
 | `grid` | Uniform grid. `equalHeight` gives every item the same height (a logo family at one type size). | `cols`, `gap`, `equalHeight`, `align: left` |

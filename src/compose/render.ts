@@ -90,6 +90,10 @@ export function buildHtml(input: RenderInput, mode: RenderMode = { kind: "full" 
   return { html, renders };
 }
 
+/** A bleed runs off the canvas and crops by design. */
+const insideCanvas = (r: { x: number; y: number; w: number; h: number }, W: number, H: number) =>
+  r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= W + 0.5 && r.y + r.h <= H + 0.5;
+
 function qaFor(input: RenderInput, renders: FrameRender[]): QaNote[] {
   const notes: QaNote[] = [];
   input.layout.items.forEach((it, i) => {
@@ -117,7 +121,7 @@ function qaFor(input: RenderInput, renders: FrameRender[]): QaNote[] {
     const cropped = 1 - Math.min(assetAspect, slotAspect) / Math.max(assetAspect, slotAspect);
     const framed = (a.source.frame ?? "none") !== "none";
     // Device screens must be filled exactly; unframed screens tolerate a little crop (and bleed crops by design).
-    if (!s.dropShadow && (framed ? cropped > 0.01 : cropped > 0.03 && it.rect.y + it.rect.h <= input.H)) {
+    if (!s.dropShadow && (framed ? cropped > 0.01 : cropped > 0.03 && insideCanvas(it.rect, input.W, input.H))) {
       notes.push({
         item: i,
         level: framed || cropped > 0.25 ? "warn" : "info",
