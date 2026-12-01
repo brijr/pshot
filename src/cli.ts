@@ -21,14 +21,15 @@ const HELP = `pshot: product shots of your work
   pshot sims                     List iOS simulators
 
 Options
-  --shot a,b       Only these shot ids
-  --theme dark     Only one theme
-  --out <dir>      Also copy this run's finals into <dir> (e.g. public/work)
-  --xl             Render 4800×3600 (captures at 3×)
-  --reuse          Reuse existing raw captures/recordings
-  --no-motion      Skip videos
-  --motion-only    Only videos
-  --no-contact     Skip contact sheet
+  --shot a,b         Only these shot ids
+  --theme dark       Only one theme
+  --backdrop <path>  Canvas background image (supports {theme}, or "none" to disable)
+  --out <dir>        Also copy this run's finals into <dir> (e.g. public/work)
+  --xl               Render 4800×3600 (captures at 3×)
+  --reuse            Reuse existing raw captures/recordings
+  --no-motion        Skip videos
+  --motion-only      Only videos
+  --no-contact       Skip contact sheet
 
 Finals and contact sheets live in ${join(ROOT, "output")}/<project>/.
 `;
@@ -83,6 +84,7 @@ async function main() {
       "no-motion": { type: "boolean", default: false },
       "motion-only": { type: "boolean", default: false },
       "no-contact": { type: "boolean", default: false },
+      backdrop: { type: "string" },
       out: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
@@ -124,6 +126,13 @@ async function main() {
   const shots = recipe.shots.filter((s) => !only || only.includes(s.id));
   if (!shots.length) throw new Error(`No matching shots in ${path}`);
 
+  const cliBackdrop: false | string | undefined =
+    values.backdrop === undefined
+      ? undefined
+      : values.backdrop === "none" || values.backdrop === "false"
+        ? false
+        : resolve(values.backdrop);
+
   const reports: ShotReport[] = [];
   const failures: string[] = [];
   for (const shot of shots) {
@@ -135,6 +144,7 @@ async function main() {
           motion: !values["no-motion"],
           stills: !values["motion-only"],
           themes: values.theme ? [values.theme as Theme] : undefined,
+          backdrop: cliBackdrop,
         })),
       );
     } catch (e) {

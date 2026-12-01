@@ -167,12 +167,43 @@ export interface Shot {
   motion?: Motion;
 }
 
+export interface BackdropConfig {
+  /** Image path (relative to recipe or absolute). May contain `{theme}`. */
+  image: string;
+  /** How the image fills the canvas: "cover" (default) or "contain". */
+  fit?: "cover" | "contain";
+  /** CSS object-position (default "center"). */
+  position?: string;
+  /** Image opacity 0–1 (default 1). */
+  opacity?: number;
+  /** Gaussian blur in CSS px on the 1600px base canvas (default 0). */
+  blur?: number;
+  /** Scrim over the backdrop: 0–1 darkens with black, or any CSS color (e.g. "rgba(255,255,255,0.2)"). */
+  dim?: number | string;
+}
+
+export type BackdropValue = false | string | BackdropConfig;
+
+/** Canvas background image: a path, config, per-theme map, or `false` to disable a default. */
+export type Backdrop = BackdropValue | Partial<Record<Theme, BackdropValue>>;
+
+export interface ResolvedBackdrop {
+  path: string;
+  fit: "cover" | "contain";
+  position: string;
+  opacity: number;
+  blur: number;
+  dim?: number | string;
+}
+
 export interface Recipe {
   project: string;
   /** Folder the recipe was loaded from (set by the CLI); relative paths resolve from here. */
   dir?: string;
   defaults?: Partial<Pick<Shot, "themes" | "ratio" | "layout">> & {
     web?: Partial<WebSource>;
+    /** Default canvas backdrop image for every shot in the recipe. */
+    backdrop?: Backdrop;
   };
   shots: Shot[];
 }

@@ -8,7 +8,7 @@ import { LAYOUTS } from "./compose/layouts";
 import { render, type QaNote, type RenderInput } from "./compose/render";
 import { composite, recordScroll } from "./motion";
 import { BASE_WIDTH, parseRatio, SCALE } from "./tokens";
-import type { Asset, Recipe, Shot, Source, Theme } from "./types";
+import type { Asset, Backdrop, BackdropValue, Recipe, ResolvedBackdrop, Shot, Source, Theme } from "./types";
 import { ensureDir, ensureParent, log } from "./util";
 
 export interface RunOpts {
@@ -17,6 +17,31 @@ export interface RunOpts {
   motion: boolean;
   stills: boolean;
   themes?: Theme[];
+  /** CLI backdrop override (absolute path or path with `{theme}`, or `false` to disable recipe backdrops). */
+  backdrop?: false | string;
+}
+
+function resolveBackdrop(
+  spec: Backdrop | undefined,
+  theme: Theme,
+  baseDir?: string,
+): ResolvedBackdrop | undefined {
+  if (!spec) return undefined;
+  let val: BackdropValue | undefined;
+  if (typeof spec === "string" || "image" in spec) val = spec;
+  else val = spec[theme];
+  if (!val) return undefined;
+  const cfg = typeof val === "string" ? { image: val } : val;
+  const path = resolvePath(cfg.image.replaceAll("{theme}", theme), baseDir);
+  if (!existsSync(path)) throw new Error(`Backdrop image not found: ${path}`);
+  return {
+    path,
+    fit: cfg.fit ?? "cover",
+    position: cfg.position ?? "center",
+    opacity: cfg.opacity ?? 1,
+    blur: cfg.blur ?? 0,
+    dim: cfg.dim,
+  };
 }
 
 export interface ShotReport {
@@ -78,12 +103,17 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
     // Per-shot canvas override (e.g. a brand-color field): a color, or { dark, light }.
     const c = (shot.options as { canvas?: string | Record<string, string> } | undefined)?.canvas;
     const canvas = typeof c === "string" ? c : c?.[theme];
+    const shotBackdrop = (shot.options as { backdrop?: Backdrop } | undefined)?.backdrop;
+    const backdrop =
+      o.backdrop !== undefined
+        ? resolveBackdrop(o.backdrop, theme)
+        : resolveBackdrop(shotBackdrop !== undefined ? shotBackdrop : recipe.defaults?.backdrop, theme, recipe.dir);
     const report: ShotReport = { shot: shot.id, theme, outputs: [], qa: [] };
 
     // Motion shots are video-only unless `options.still: true`.
     if (o.stills && (!shot.motion || shot.options?.still || !o.motion)) {
       const out = join(outDir, `${shot.id}-${theme}${o.xl ? "@xl" : ""}.png`);
-      let res = await render({ layout, theme, W, H, scale, frameOpts, canvas }, out);
+      let res = await render({ layout, theme, W, H, scale, frameOpts, canvas, backdrop }, out);
 
       // Auto-DPR: re-capture upscaled web sources at the density the layout needs. Repeats, since a
       // reused raw capture's density isn't known up front; the second pass is exact.
@@ -100,7 +130,7 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
           assets[n.item] = { ...fresh, source: sources[n.item]! };
         }
         Object.assign(layout, LAYOUTS[layoutKind](assets, W, H, shot.options ?? {}));
-        res = await render({ layout, theme, W, H, scale, frameOpts, canvas }, out);
+        res = await render({ layout, theme, W, H, scale, frameOpts, canvas, backdrop }, out);
       }
       report.outputs.push(out);
       report.qa.push(...res.qa);
@@ -125,7 +155,7 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
         else throw new Error(`Shot "${shot.id}": motion needs a web/ios/mac source or motion.path`);
       }
       const ms = SCALE.motion;
-      const input: RenderInput = { layout, theme, W, H, scale: ms, frameOpts, canvas };
+      const input: RenderInput = { layout, theme, W, H, scale: ms, frameOpts, canvas, backdrop };
       const plate = video.replace(/\.mp4$/, ".plate.png");
       const top = video.replace(/\.mp4$/, ".top.png");
       const { screens } = await render(input, plate, { kind: "plate", video: idx });

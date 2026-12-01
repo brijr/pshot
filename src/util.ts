@@ -37,7 +37,7 @@ export function log(...args: unknown[]) {
  * - Agent markers (CLAUDECODE, AI_AGENT, …) make tools like `astro dev` switch to agent mode and
  *   daemonize, which looks like a crash to the app that started them.
  */
-const AGENT_ENV = /^(ELECTRON_RUN_AS_NODE$|CLAUDECODE$|CLAUDE_|AI_AGENT$|CODEX_|CURSOR_AGENT|AGENT_)/;
+const AGENT_ENV = /^(ELECTRON_RUN_AS_NODE$|CLAUDECODE$|CLAUDE_|AI_AGENT$|CODEX_|CURSOR_AGENT|AGENT_|ANTIGRAVITY_)/;
 
 export function cleanEnv(): Record<string, string | undefined> {
   const env = { ...process.env };

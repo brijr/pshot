@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { getBrowser } from "../browser";
 import { ROOT } from "../capture";
 import { THEMES } from "../tokens";
-import type { FrameKind, Theme } from "../types";
+import type { FrameKind, ResolvedBackdrop, Theme } from "../types";
 import { ensureDir } from "../util";
 import { FRAMES, type FrameOpts, type FrameRender, type ScreenRect } from "./frames";
 import type { LayoutResult } from "./layouts";
@@ -26,6 +26,8 @@ export interface RenderInput {
   frameOpts?: FrameOpts;
   /** Canvas color override for this shot (e.g. a brand field). */
   canvas?: string;
+  /** Canvas background image (sits behind the layout). */
+  backdrop?: ResolvedBackdrop;
 }
 
 export interface QaNote {
@@ -56,6 +58,23 @@ function screenHtml(s: ScreenRect, src: string | null): string {
   return `<div style="${base}border-radius:${s.radius};overflow:hidden;background:${s.fill};isolation:isolate;">${img}</div>`;
 }
 
+function backdropHtml(b: ResolvedBackdrop | undefined, mode: RenderMode): string {
+  if (!b || mode.kind === "top") return "";
+  const src = pathToFileURL(b.path).href;
+  const pad = b.blur > 0 ? Math.ceil(b.blur * 2.5) : 0;
+  const box = pad
+    ? `left:${-pad}px;top:${-pad}px;width:calc(100% + ${pad * 2}px);height:calc(100% + ${pad * 2}px);`
+    : "inset:0;width:100%;height:100%;";
+  const filter = b.blur > 0 ? `filter:blur(${px(b.blur)});` : "";
+  const opacity = b.opacity < 1 ? `opacity:${b.opacity};` : "";
+  let html = `<img src="${src}" style="position:absolute;${box}object-fit:${b.fit};object-position:${b.position};${filter}${opacity}display:block;pointer-events:none;">`;
+  if (b.dim !== undefined && b.dim !== 0 && b.dim !== "") {
+    const color = typeof b.dim === "number" ? `rgba(0,0,0,${b.dim})` : b.dim;
+    html += `<div style="position:absolute;inset:0;background:${color};pointer-events:none;"></div>`;
+  }
+  return html;
+}
+
 export function buildHtml(input: RenderInput, mode: RenderMode = { kind: "full" }) {
   const { layout, theme, W, H } = input;
   const t = THEMES[theme];
@@ -64,9 +83,10 @@ export function buildHtml(input: RenderInput, mode: RenderMode = { kind: "full" 
 
   const renders: FrameRender[] = [];
   let body = "";
+  const frameOpts = { ...input.frameOpts, hasBackdrop: Boolean(input.backdrop) };
   order.forEach(({ it, i }, pos) => {
     const frame: FrameKind = it.asset.source.frame ?? "none";
-    const r = FRAMES[frame].render(it.asset, it.rect, theme, input.frameOpts ?? {});
+    const r = FRAMES[frame].render(it.asset, it.rect, theme, frameOpts);
     renders[i] = r;
     const src = pathToFileURL(it.asset.path).href;
     if (mode.kind === "full") body += r.under + screenHtml(r.screen, src) + r.over;
@@ -81,12 +101,13 @@ export function buildHtml(input: RenderInput, mode: RenderMode = { kind: "full" 
 
   const rotate = layout.rotate ? `transform:rotate(${layout.rotate}deg);transform-origin:50% 50%;` : "";
   const bg = mode.kind === "top" ? "transparent" : (input.canvas ?? t.bg);
+  const backdrop = backdropHtml(input.backdrop, mode);
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
     html,body{margin:0;padding:0;background:${bg};}
     #canvas{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:${bg};}
     #group{position:absolute;inset:0;${rotate}}
     img{-webkit-user-drag:none;image-rendering:auto;}
-  </style></head><body><div id="canvas"><div id="group">${body}</div></div></body></html>`;
+  </style></head><body><div id="canvas">${backdrop}<div id="group">${body}</div></div></body></html>`;
   return { html, renders };
 }
 

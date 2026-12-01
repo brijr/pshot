@@ -34,6 +34,8 @@ export interface FrameOpts {
   finish?: "black" | "silver";
   statusBar?: boolean;
   notch?: boolean;
+  /** Set internally when rendering over a backdrop image for calibrated window elevation. */
+  hasBackdrop?: boolean;
 }
 
 export interface Frame {
@@ -57,7 +59,7 @@ function isMobile(a: Asset) {
 
 const none: Frame = {
   aspect: (a) => a.width / a.height,
-  render(asset, r, theme) {
+  render(asset, r, theme, opts) {
     const t = THEMES[theme];
     const custom = asset.source.radius;
     if (asset.source.bare) {
@@ -69,7 +71,7 @@ const none: Frame = {
       return {
         under: "",
         over: "",
-        screen: { ...r, radius: "0", padTop: 0, fill: "transparent", dropShadow: t.dropShadow },
+        screen: { ...r, radius: "0", padTop: 0, fill: "transparent", dropShadow: opts.hasBackdrop ? t.dropShadowBackdrop : t.dropShadow },
       };
     }
     const radius =

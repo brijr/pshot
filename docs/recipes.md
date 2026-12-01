@@ -25,10 +25,11 @@ pshot contact <project>    Rebuild a project's contact sheet
 pshot windows              List on-screen macOS windows (for mac sources)
 pshot sims                 List iOS simulators
 
---shot a,b      Only these shot ids          --reuse        Reuse raw captures (fast layout iteration)
---theme dark    Only one theme               --no-motion    Skip videos
---out <dir>     Also copy finals into <dir>  --motion-only  Only videos
---xl            4800×3600                    --no-contact   Skip the contact sheet
+--shot a,b           Only these shot ids          --reuse        Reuse raw captures (fast layout iteration)
+--theme dark         Only one theme               --no-motion    Skip videos
+--backdrop <path>    Canvas backdrop image        --motion-only  Only videos
+--out <dir>          Also copy finals into <dir>  --no-contact   Skip the contact sheet
+--xl                 4800×3600
 ```
 
 Outputs: `~/Projects/pshot/output/<project>/<shot>-<theme>.png|.mp4`, plus `_contact.png` and
@@ -141,6 +142,31 @@ source:
 
 Any shot can override its canvas color with `options: { canvas: "#FACC15" }` (or `{ dark: …, light: … }`),
 e.g. one brand-color field in an otherwise black-and-white set.
+
+Any shot (or `defaults.backdrop` for the whole recipe, or `--backdrop <path>` on the CLI) can place a
+background image behind the layout:
+
+```yaml
+defaults:
+  backdrop: ./bg-{theme}.png          # or a single path, or { dark: …, light: … }
+
+shots:
+  - id: hero
+    source: { type: file, path: "./app-{theme}.png", window: true }
+    layout: single
+    options:
+      backdrop:
+        dark:  { image: "./bg-dark.png", blur: 6, dim: 0.15 }
+        light: { image: "./bg-light.png", position: "50% 40%" }
+  - id: plain
+    source: { type: file, path: "./app-{theme}.png", window: true }
+    layout: single
+    options: { backdrop: false }      # opt out of defaults.backdrop
+```
+
+Backdrop options: `image` (supports `{theme}`), `fit` (`cover` | `contain`, default `cover`), `position`
+(CSS `object-position`, default `center`), `opacity` (0–1), `blur` (CSS px on the 1600px grid), and `dim`
+(0–1 black scrim, or any CSS color). Pass `--backdrop none` on the CLI to render without backdrops.
 
 ## Frames
 
