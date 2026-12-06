@@ -5,15 +5,22 @@ import { Cursor, cursorAt } from "../../lib/cursor";
 import { SANS } from "../../lib/fonts";
 import type { VideoProps } from "../../lib/presets";
 import { clamp, mix, value } from "../../lib/spring";
+import { clickCues, keyCues, Sfx } from "../../lib/sfx";
 import { Stage } from "../../lib/stage";
 import { stretchRect } from "../../lib/stretch";
 import { SwapText, typed } from "../../lib/text";
 import { grid } from "./beats";
 import { PAGE, PANEL, WIN } from "./layout";
-import { b, cameraScript, ctaBefore, cursorScript, headlineBox, L, loop, NOTE, PANEL_BOTTOM, PANEL_X, REPLY, tracks, WIDE } from "./timeline";
+import { b, cameraScript, ctaBefore, cursorScript, ENTER_AT, headlineBox, L, loop, NOTE, PANEL_BOTTOM, PANEL_X, REPLY, tracks, TYPING, WIDE } from "./timeline";
 import { Button, Chip, Composer, DiffCard, NotePopover, Page, PanelHeader, PickOutline, Step, T, TitleBar } from "./ui";
 
-export const GuiDesignMode: React.FC<VideoProps> = ({ backdrop, motionBlur, audio }) => {
+const SFX = [
+  ...clickCues(cursorScript.clicks ?? []),
+  ...keyCues(NOTE, TYPING.start, grid.fps, TYPING.cps),
+  { at: ENTER_AT, sound: "enter" as const },
+];
+
+export const GuiDesignMode: React.FC<VideoProps> = ({ backdrop, motionBlur, audio, sfx }) => {
   const t = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const vp = { width, height };
@@ -37,7 +44,7 @@ export const GuiDesignMode: React.FC<VideoProps> = ({ backdrop, motionBlur, audi
   };
 
   return (
-    <Stage backdrop={backdrop} motionBlur={motionBlur} audio={audio} loop={L} parallax={1 + 0.05 * (cam.scale / wide - 1)}>
+    <Stage backdrop={backdrop} motionBlur={motionBlur} audio={audio} sounds={sfx && <Sfx cues={SFX} />} loop={L} parallax={1 + 0.05 * (cam.scale / wide - 1)}>
       <div style={{ position: "absolute", inset: 0, fontFamily: SANS, WebkitFontSmoothing: "antialiased", color: T.fg, fontSize: 13, lineHeight: "18px" }}>
         <Camera cam={cam} vp={vp}>
           <div
@@ -74,7 +81,7 @@ export const GuiDesignMode: React.FC<VideoProps> = ({ backdrop, motionBlur, audi
               x={PAGE.left - 4}
               y={ctaBefore.y + ctaBefore.h + 14}
               show={v("popover")}
-              text={typed(NOTE, t, b(6.5) + 2, grid.fps, 30)}
+              text={typed(NOTE, t, TYPING.start, grid.fps, TYPING.cps)}
               caret={t < b(10) + 2}
               enter={v("enterKey")}
             />
@@ -128,7 +135,7 @@ export const GuiDesignMode: React.FC<VideoProps> = ({ backdrop, motionBlur, audi
                               ),
                             },
                             {
-                              at: b(17) + 4,
+                              at: b(17) + 6,
                               node: (
                                 <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
                                   <span style={{ height: 26, padding: "0 8px", borderRadius: 6, background: T.fill, color: T.muted, fontSize: 12, fontWeight: 500, display: "inline-flex", alignItems: "center" }}>

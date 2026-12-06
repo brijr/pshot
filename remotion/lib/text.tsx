@@ -51,6 +51,17 @@ export function typed(text: string, frame: number, start: number, fps: number, c
   return text;
 }
 
+/** The frame each character of `text` appears with `typed()` (for keystroke sounds). */
+export function keystrokeFrames(text: string, start: number, fps: number, cps = 26): number[] {
+  const out: number[] = [];
+  let f = start;
+  for (let i = 0; i < text.length; i++) {
+    while (typed(text, f, start, fps, cps).length <= i) f++;
+    out.push(f);
+  }
+  return out;
+}
+
 /** Frames needed to type `text` with `typed()`. */
 export function typingFrames(text: string, fps: number, cps = 26): number {
   let n = 0;

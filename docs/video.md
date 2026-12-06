@@ -14,6 +14,7 @@ pshot studio [id]                          Remotion Studio, for live scrubbing
 
   --ratio 16:10        16:9 (1920×1080), 16:10 (1920×1200, X), 1:1 (1440×1440, Dribbble); comma list ok
   --backdrop <x>       a painting (any image path) or a canvas: warm-gray #F5F4F0, dark #0A0A0A, light #FAFAFA
+  --sfx                UI sound effects (clicks, key taps, Enter) on the motion's frames → <id>-<ratio>-sound.mp4
   --audio <file>       optional soundtrack; videos are silent by default (X autoplays muted)
   --frames 120-240     render a range while iterating
   --no-blur            skip camera motion blur
@@ -38,8 +39,10 @@ videos:
    own design tokens and component CSS. Rebuild the UI in React from those tokens rather than animating
    screenshots, so text stays sharp at any camera zoom. Pick the backdrop (a Shape `/Art` painting or a canvas).
 2. **Write the beat grid first**, in `remotion/compositions/<id>/beats.ts`: one line per beat saying what
-   the viewer sees by the end of it. 120 BPM at 60fps = 30 frames a beat; 16–24 beats is 8–12s. Print it
-   with `pshot video <id> --grid` and get the story right before animating anything.
+   the viewer sees by the end of it. Give each state about a second: 60 BPM (half-time of 120, so it still
+   lands on a 120 BPM track) at 60fps = 60 frames a state; 20 states is 20s. Half a second per state (one
+   state per 120 BPM beat) is too fast to follow. Print it with `pshot video <id> --grid` and get the story
+   right before animating anything.
 3. **Choreograph in beats** (`timeline.ts`): every cue is `b(n)` (`b(6.5)` is the "and" of beat 6).
    Actions trigger on the beat and land within it.
 4. **Render the beat sheet** (`--beats`): one crisp still per beat (motion blur off), sampled 75% through
@@ -59,6 +62,7 @@ videos:
 | `text.tsx` | `<SwapText>` (exit fully, then enter: never overlapping), `typed()` deterministic human typing. |
 | `stage.tsx` | Backdrop (canvas or painting with gentle parallax), camera motion blur (`<CameraMotionBlur>`, or a loop-aware equivalent when `loop` is set), optional `<Audio>`. |
 | `beats.ts` | Beat-grid types and math, shared with the CLI. |
+| `sfx.tsx` | `<Sfx>`, `clickCues()`, `keyCues()`: sound effects on the motion's exact frames. |
 | `fonts.ts` | Geist + Geist Mono, bundled. |
 
 ## Rules
@@ -78,11 +82,15 @@ videos:
   every glyph. Without it each frame re-rasterizes text at the final scale.
 - **Text inside morphing containers** gets separate timing: the container moves first, then its content
   enters; on the way out, content exits before the container collapses. `<SwapText>` never overlaps strings.
-- **One idea per beat; hold what needs reading.** A typed note needs a beat of hold after the last key;
-  a Before/After card needs two.
+- **One idea per state, about a second each; hold what needs reading.** Motion takes ~0.6–0.9s and the
+  rest of the state is hold. Type at ~18 characters a second, then hold a beat after the last key; give a
+  Before/After card two.
 - **Frame for legibility.** UI text should read at phone size: push the camera so body text is ~24px+ on
   screen. Wide shots establish; framings show. Keep a framing on screen for at least one beat.
-- **Silent by default.** Add `--audio` only when asked; keep music on the beat grid.
+- **Silent by default** (X autoplays muted); render a `--sfx` version alongside for places with sound.
+  SFX are synthesized by `scripts/make-sfx.ts` and cued from the same data as the motion (`lib/sfx.tsx`:
+  `clickCues` from the cursor's clicks, `keyCues` from the typing), so they can't drift. Music via `--audio`
+  stays on the beat grid.
 - **Geist** for UI type unless the product's own font is the point.
 
 ## Adding a composition
@@ -93,4 +101,4 @@ videos:
 3. `pshot video <id> --grid`, then `--beats`, then the final.
 
 `remotion/compositions/gui-design-mode/` is the reference: Gui's Design mode pick → inline note → Enter →
-live edit → Before/After → Undo, 20 beats at 120 BPM, seamless.
+live edit → Before/After → Undo, 20 one-second states, seamless.

@@ -43,8 +43,8 @@ For UI motion (a cursor that clicks and drags, typing, camera moves, beat-synced
 
 1. **Gather inputs**: the real app or captures, its design tokens and component CSS, and visual refs.
    Rebuild the UI in React from the tokens (sharp at any zoom); don't animate screenshots.
-2. **Present the beat-grid state list** (`beats.ts`, one line per beat at 120 BPM / 60fps) and get the story
-   right first: `pshot video <id> --grid`.
+2. **Present the beat-grid state list** (`beats.ts`, one line per state, about 1s each: 60 BPM, half-time of
+   120) and get the story right first: `pshot video <id> --grid`. Half a second per state is too fast.
 3. **Render the 1-frame-per-beat QA sheet**: `pshot video <id> --beats --backdrop <painting|warm-gray|dark>`.
    Inspect every beat (and the full-res stills in `.cache/beats/`); fix cramped, clipped, off-grid,
    overlapping or unreadable states; re-render until clean.
@@ -54,9 +54,9 @@ For UI motion (a cursor that clicks and drags, typing, camera moves, beat-synced
 Rules: motion is a pure function of the frame (no CSS transitions, timers or state); closed-form springs
 with tiny overshoot at most; every track loops back to its start; no `will-change` on camera-scaled
 containers; text in morphing containers exits before the container moves and enters after; Geist type;
-silent unless asked; camera motion blur on the scene (pass `loop` to `<Stage>` for loops). Iterate live with `pshot studio <id>`.
+silent by default with a `--sfx` version alongside; camera motion blur on the scene (pass `loop` to `<Stage>` for loops). Iterate live with `pshot studio <id>`.
 
 ```
 pshot video --list   pshot video <id> --grid   pshot video <id> --beats   pshot video <id> [--ratio 16:9,16:10,1:1]
-pshot studio [id]    --backdrop <path|warm-gray|dark|light>   --audio <file>   --frames a-b   --no-blur
+pshot studio [id]    --backdrop <path|warm-gray|dark|light>   --sfx   --audio <file>   --frames a-b   --no-blur
 ```

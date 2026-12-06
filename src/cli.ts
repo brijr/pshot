@@ -29,6 +29,7 @@ Video (Remotion; compositions in remotion/)
   pshot studio [id]              Open Remotion Studio to scrub live
     --ratio 16:10              16:9 (1920×1080), 16:10 (1920×1200), 1:1 (1440×1440); comma list ok
     --backdrop <path|preset>   Painting image, or warm-gray / dark / light
+    --sfx                      UI sound effects (clicks, keys); writes <id>-<ratio>-sound.mp4
     --audio <file>             Optional soundtrack (videos are silent by default)
     --frames 0-119             Render a frame range only
     --no-blur                  Skip camera motion blur
@@ -107,6 +108,7 @@ async function main() {
       list: { type: "boolean", default: false },
       frames: { type: "string" },
       "no-blur": { type: "boolean", default: false },
+      sfx: { type: "boolean", default: false },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -127,6 +129,7 @@ async function main() {
       out: values.out,
       blur: !values["no-blur"],
       frames: values.frames,
+      sfx: values.sfx,
     };
     if (cmd === "studio") return studio(arg, opts);
     if (values.list || !arg) return listVideos();

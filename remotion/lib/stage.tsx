@@ -34,15 +34,15 @@ const LoopMotionBlur: React.FC<{ loop: number; samples?: number; shutterAngle?: 
 /**
  * The stage every pshot video sits on: a canvas preset or a painting backdrop, the scene with camera
  * motion blur (screen-space overlays such as the cursor go inside it, so they blur with the scene), and
- * optional audio.
+ * optional audio and sound effects (`sounds`, kept outside the blur so they play once).
  *
  * `parallax` is how far the backdrop has zoomed in (1 = not at all); pass a small fraction of the camera
  * zoom so the painting drifts with the camera without competing with it. `loop` (frames) makes the blur
  * wrap around the loop seam.
  */
 export const Stage: React.FC<
-  Pick<VideoProps, "backdrop" | "motionBlur" | "audio"> & { parallax?: number; loop?: number; children: React.ReactNode }
-> = ({ backdrop, motionBlur, audio, parallax = 1, loop, children }) => {
+  Pick<VideoProps, "backdrop" | "motionBlur" | "audio"> & { parallax?: number; loop?: number; sounds?: React.ReactNode; children: React.ReactNode }
+> = ({ backdrop, motionBlur, audio, parallax = 1, loop, sounds, children }) => {
   const canvas = CANVASES[backdrop as keyof typeof CANVASES];
   const scene = <AbsoluteFill style={{ overflow: "hidden" }}>{children}</AbsoluteFill>;
   return (
@@ -62,6 +62,7 @@ export const Stage: React.FC<
         </CameraMotionBlur>
       )}
       {audio && <Audio src={staticFile(audio)} />}
+      {sounds}
     </AbsoluteFill>
   );
 };

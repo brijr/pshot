@@ -31,6 +31,7 @@ export type VideoOptions = {
   out?: string;
   blur?: boolean;
   frames?: string;
+  sfx?: boolean;
 };
 
 type Job = { id: string; project: string; ratios: Ratio[]; backdrop?: string; audio?: string };
@@ -137,7 +138,7 @@ export async function runVideo(arg: string | undefined, o: VideoOptions) {
     const outDir = join(ROOT, "output", job.project);
     mkdirSync(outDir, { recursive: true });
     for (const ratio of job.ratios) {
-      const props: VideoProps = { ratio, backdrop, audio, motionBlur: o.blur !== false };
+      const props: VideoProps = { ratio, backdrop, audio, motionBlur: o.blur !== false, sfx: Boolean(o.sfx) };
       const composition = await selectComposition({ serveUrl: url, id: job.id, inputProps: props, chromiumOptions });
       if (o.beats) {
         const sheet = join(outDir, `_beats-${ratioSlug(ratio)}.png`);
@@ -166,7 +167,7 @@ export async function runVideo(arg: string | undefined, o: VideoOptions) {
       }
       const range = o.frames?.split("-").map(Number) as [number, number] | undefined;
       // A frame-range preview never overwrites the full render.
-      const name = `${job.id}-${ratioSlug(ratio)}${range ? `-f${range[0]}-${range[1]}` : ""}`;
+      const name = `${job.id}-${ratioSlug(ratio)}${props.sfx || audio ? "-sound" : ""}${range ? `-f${range[0]}-${range[1]}` : ""}`;
       const final = join(outDir, `${name}.mp4`);
       const raw = join(ROOT, ".cache", `${name}.raw.mp4`);
       log(`render ${job.id} ${ratio} ${composition.width}×${composition.height} @${composition.fps}fps, ${composition.durationInFrames} frames`);
@@ -251,7 +252,7 @@ async function beatSheet(id: string, grid: BeatGrid, ratio: Ratio, offset: numbe
 
 /** Remotion Studio on pshot's compositions, for live scrubbing. */
 export async function studio(arg: string | undefined, o: VideoOptions) {
-  const props: Partial<VideoProps> = { ratio: parseRatios(o.ratio)[0], backdrop: await stageBackdrop(o.backdrop), audio: stageAudio(o.audio) };
+  const props: Partial<VideoProps> = { ratio: parseRatios(o.ratio)[0], backdrop: await stageBackdrop(o.backdrop), audio: stageAudio(o.audio), sfx: Boolean(o.sfx) };
   const propsFile = join(ROOT, ".cache", "studio-props.json");
   await Bun.write(propsFile, JSON.stringify(props));
   if (arg) printGrid(arg);

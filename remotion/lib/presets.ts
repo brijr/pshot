@@ -23,9 +23,11 @@ export type VideoProps = {
   motionBlur: boolean;
   /** Optional audio, relative to the public dir. Silent by default (X autoplays muted). */
   audio: string | null;
+  /** UI sound effects (clicks, keys) on the motion's exact frames. Off by default. */
+  sfx: boolean;
 };
 
-export const DEFAULT_PROPS: VideoProps = { ratio: "16:10", backdrop: "warm-gray", motionBlur: true, audio: null };
+export const DEFAULT_PROPS: VideoProps = { ratio: "16:10", backdrop: "warm-gray", motionBlur: true, audio: null, sfx: false };
 
 export const ratioSlug = (r: Ratio) => r.replace(":", "x");
 export const isRatio = (r: string): r is Ratio => r in RATIOS;

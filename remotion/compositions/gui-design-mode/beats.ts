@@ -2,10 +2,13 @@ import { defineGrid } from "../../lib/beats";
 
 /**
  * Gui · Design mode: pick an element, write an inline note, Enter to send, watch the edit land live,
- * compare Before/After, Undo, and loop. 120 BPM, 20 beats = 10s, seamless.
+ * compare Before/After, Undo, and loop. 20 states of 1s, seamless (20s).
+ *
+ * The grid runs at 60 BPM, half-time of 120: one state per second lands on every other beat of a 120 BPM
+ * track. One state per 120 BPM beat (0.5s) was too fast to follow.
  */
 export const grid = defineGrid({
-  bpm: 120,
+  bpm: 60,
   fps: 60,
   beats: 20,
   loop: true,
