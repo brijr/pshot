@@ -122,3 +122,4 @@ if [ "$PARTS" != photos ]; then
 fi
 if [ "$PARTS" = photos ]; then echo "  Add video later:      pshot setup video"; fi
 if [ "$PARTS" = video ]; then echo "  Add photos later:     pshot setup photos"; fi
+echo "  pshot doctor          check what's installed and how to fix anything missing"

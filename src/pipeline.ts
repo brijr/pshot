@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { basename, isAbsolute, join } from "node:path";
 import { capture, captureVariant, resolvePath, ROOT } from "./capture";
 import { recordIos } from "./capture/ios";
 import { recordMac } from "./capture/mac";
@@ -134,7 +134,7 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
       }
       report.outputs.push(out);
       report.qa.push(...res.qa);
-      log(`✓ ${out.replace(ROOT + "/", "")}`);
+      log(`✓ ${basename(out)}`);
       for (const n of res.qa) log(`${n.level === "warn" ? "⚠" : "·"} item ${n.item}: ${n.msg}`);
     }
 
@@ -163,7 +163,7 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
       const out = join(outDir, `${shot.id}-${theme}.mp4`);
       await composite({ plate, top, video, screen: screens[idx]!, renderScale: ms, out, fps: m.fps });
       report.outputs.push(out);
-      log(`✓ ${out.replace(ROOT + "/", "")}`);
+      log(`✓ ${basename(out)}`);
     }
     reports.push(report);
   }

@@ -6,12 +6,24 @@ import { getBrowser } from "../browser";
 import { ROOT } from "../capture";
 import { ensureDir, run } from "../util";
 
-/** Build a review contact sheet of every final in output/<project>/. */
-export async function contactSheet(project: string): Promise<string | undefined> {
+/**
+ * Build a review contact sheet of every final in output/<project>/, in recipe order when `order` (the
+ * recipe's shot ids) is given, dark before light, so a numbered set reads in sequence.
+ */
+export async function contactSheet(project: string, order?: string[]): Promise<string | undefined> {
   const dir = join(ROOT, "output", project);
+  const rank = (f: string) => {
+    const m = f.match(/^(.+)-(dark|light)(@xl)?\.(png|mp4)$/);
+    const i = m && order ? order.indexOf(m[1]!) : -1;
+    return { i: i < 0 ? Infinity : i, theme: m?.[2] === "light" ? 1 : 0 };
+  };
   const files = readdirSync(dir)
     .filter((f) => !f.startsWith("_") && /\.(png|mp4)$/.test(f))
-    .sort();
+    .sort((a, b) => {
+      const ra = rank(a);
+      const rb = rank(b);
+      return ra.i - rb.i || (ra.i === Infinity ? a.localeCompare(b, undefined, { numeric: true }) : ra.theme - rb.theme || a.localeCompare(b));
+    });
   if (!files.length) return;
 
   const thumbs = join(ROOT, "raw", "_render", "thumbs", project);

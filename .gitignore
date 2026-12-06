@@ -4,5 +4,5 @@ output/
 .env
 .DS_Store
 .cache/
-assets/bezels/
+assets/bezels
 site/dist/

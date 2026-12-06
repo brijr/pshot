@@ -21,9 +21,11 @@ shots:
 ```
 pshot [recipe] [options]   Render a recipe. Defaults to ./shots.yaml.
 pshot init [url]           Write a starter ./shots.yaml
-pshot contact <project>    Rebuild a project's contact sheet
+pshot check [recipe]       Validate a recipe without capturing (typos get a "did you mean")
+pshot contact [project]    Rebuild a contact sheet, in recipe order
 pshot windows              List on-screen macOS windows (for mac sources)
 pshot sims                 List iOS simulators
+pshot doctor               What's installed, what isn't, and the fix for each
 
 --shot a,b           Only these shot ids          --reuse        Reuse raw captures (fast layout iteration)
 --theme dark         Only one theme               --no-motion    Skip videos
@@ -33,7 +35,12 @@ pshot sims                 List iOS simulators
 ```
 
 Outputs: `~/Projects/pshot/output/<project>/<shot>-<theme>.png|.mp4`, plus `_contact.png` and
-`_report.json` (QA notes). Finals for shots you remove from a recipe are deleted on the next run.
+`_report.json` (outputs, QA notes and failures per shot, for scripts and agents). Finals for shots you
+remove from a recipe are deleted on the next run.
+
+Every run validates the recipe first: unknown layouts, frames, source types, edges and themes stop the run
+with a suggestion before anything is captured; unknown keys (which would be ignored) print a warning.
+Keys starting with `_` are left alone, so they can hold YAML anchors.
 
 ## Sources
 

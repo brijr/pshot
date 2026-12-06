@@ -29,8 +29,8 @@ This installs Bun and ffmpeg if needed, clones pshot to `~/Projects/pshot` (set 
 that), links the global `pshot` command, and installs the Claude Code skill. Photos adds Chromium and
 Apple's product bezels from Apple's Design Resources; downloading the bezels accepts Apple's bezel license
 (set `PSHOT_SKIP_BEZELS=1` to skip it and use CSS frames instead). Video adds Remotion and its headless
-Chrome. Add the other half any time with `pshot setup photos` or `pshot setup video`. Re-run the install
-command to update.
+Chrome. Add the other half any time with `pshot setup photos` or `pshot setup video`. `pshot doctor`
+shows what's installed and how to fix anything missing. Re-run the install command to update.
 
 **Requirements.** macOS. Websites and Figma work out of the box. Mac app capture needs Screen Recording
 permission for your terminal and the Xcode Command Line Tools (`xcode-select --install`). iOS capture needs
@@ -50,6 +50,7 @@ shows you a contact sheet before delivering anything.
 ```sh
 cd your-project
 pshot init https://your-site.com   # writes ./shots.yaml
+pshot check                        # validates it (typos get a "did you mean")
 pshot                              # renders every shot, dark + light
 pshot --shot home --reuse          # iterate on one shot without recapturing
 pshot --out public/work            # also copy the finals into this project

@@ -19,8 +19,10 @@ win over the defaults here.
 1. **Scout** first: load the site or app (start the project's dev server if it's local), look at the screens,
    and pick the 4–8 views worth showing. The best screens, not every screen.
 2. **Write the recipe.** In a project repo: `pshot init <url>` writes `./shots.yaml`; edit it. Otherwise use
-   `recipes/<project>.yaml` in this repo. `recipes/gui.yaml` uses nearly every feature.
-3. **Run** `pshot` (or `pshot <recipe>`). Iterate on one shot with `--shot <id> --reuse`.
+   `recipes/<project>.yaml` in this repo. `recipes/gui.yaml` uses nearly every feature. `pshot check`
+   validates it in a second, without capturing anything; fix its warnings too.
+3. **Run** `pshot` (or `pshot <recipe>`). Iterate on one shot with `--shot <id> --reuse`. If a capture
+   fails for environmental reasons (no Chromium, Screen Recording, no Simulator), run `pshot doctor`.
 4. **Review every final yourself**: open `output/<project>/_contact.png`, then crop into full-resolution
    details. Check: fully loaded, alignment and margins consistent across the set, shadow weight, status bar
    (9:41, full bars, battery not green), nothing awkwardly cut off, no QA warnings. Fix and re-render before
@@ -52,7 +54,8 @@ win over the defaults here.
 
 ## Working on pshot itself
 
-- Bun + TypeScript. `bun run typecheck`. Entry point `src/cli.ts`; capture in `src/capture/`, layout and frames in
+- Bun + TypeScript. `bun run typecheck`, `bun test`. Recipe validation lives in `src/validate.ts`: when you add
+  a recipe option, add its key there too, or recipes using it get an "unknown key" warning. Entry point `src/cli.ts`; capture in `src/capture/`, layout and frames in
   `src/compose/`, scroll video in `src/motion/`, contact sheets in `src/deliver/`. Remotion compositions and
   motion primitives in `remotion/` (its own package: `bun install --cwd remotion`, needed for typecheck;
   `bun test remotion` checks loop seams), their CLI in `src/video/`. `pshot setup photos|video` installs either half.

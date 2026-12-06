@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { parseArgs } from "node:util";
+import { type ParseArgsConfig, parseArgs } from "node:util";
 import YAML from "yaml";
 import { closeBrowser } from "./browser";
 import { ROOT } from "./capture";
@@ -11,6 +11,8 @@ import { contactSheet } from "./deliver/contact";
 import { runShot, type ShotReport } from "./pipeline";
 import type { Recipe, Theme } from "./types";
 import { setup } from "./setup";
+import { doctor } from "./doctor";
+import { formatProblems, validateRecipe } from "./validate";
 import { listVideos, printGrid, runVideo, studio } from "./video";
 
 const HELP = `pshot: product shots of your work
@@ -18,10 +20,12 @@ const HELP = `pshot: product shots of your work
   pshot [recipe] [options]       Capture + render a recipe. Defaults to ./shots.yaml;
                                  a bare name runs pshot's own recipes/<name>.yaml.
   pshot init [url]               Write a starter ./shots.yaml for this project
-  pshot contact <project>        Rebuild the contact sheet
+  pshot check [recipe]           Validate a recipe without capturing anything
+  pshot contact [project]        Rebuild the contact sheet (default: ./shots.yaml's project)
   pshot windows                  List on-screen macOS windows (for mac sources)
   pshot sims                     List iOS simulators
   pshot setup [photos|video]     Install (or add later) product shots, product videos, or both
+  pshot doctor                   Check what's installed and how to fix what isn't
 
 Video (Remotion; compositions in remotion/)
   pshot video --list             List video compositions
@@ -46,11 +50,14 @@ Options
   --no-motion        Skip videos
   --motion-only      Only videos
   --no-contact       Skip contact sheet
+  --version          Print the version
 
 Finals and contact sheets live in ${join(ROOT, "output")}/<project>/.
+Every recipe option: ${join(ROOT, "docs", "recipes.md")}
 `;
 
-const TEMPLATE = (project: string, url: string) => `# pshot recipe (see ${join(ROOT, "CLAUDE.md")} for every option)
+const TEMPLATE = (project: string, url: string) => `# pshot recipe. Every option: ${join(ROOT, "docs", "recipes.md")}
+# Check it with \`pshot check\`, render with \`pshot\`, iterate with \`pshot --shot <id> --reuse\`.
 project: ${project}
 defaults:
   web:
@@ -69,7 +76,8 @@ shots:
     layout: bleed
     options: { edge: corner, zoom: 1.4, insetX: 0.1, insetY: 0.12 }
 
-  # MacBook + iPhone.
+  # MacBook + iPhone. Point the iPhone at a different page (url: ${url.replace(/\/$/, "")}/…)
+  # so each device shows something new.
   - id: devices
     sources:
       - { type: web, frame: macbook }
@@ -88,9 +96,46 @@ async function loadEnv() {
   }
 }
 
+/** Find, parse and validate a recipe: a file path, or a bare name from pshot's own recipes/. */
+async function loadRecipe(name: string): Promise<{ path: string; recipe: Recipe }> {
+  const path = existsSync(name) ? resolve(name) : join(ROOT, "recipes", name.endsWith(".yaml") ? name : `${name}.yaml`);
+  if (!existsSync(path)) {
+    if (name === "shots.yaml") throw new Error("No shots.yaml here. Run `pshot init <url>` to write one.");
+    throw new Error(`Recipe not found: ${name} (no file here, and no ${path})`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = YAML.parse(await Bun.file(path).text());
+  } catch (e) {
+    throw new Error(`✗ ${basename(path)} isn't valid YAML: ${(e as Error).message}`);
+  }
+  const problems = validateRecipe(parsed);
+  const report = formatProblems(basename(path), problems);
+  if (problems.errors.length) throw new Error(`${report}\n\nEvery option: ${join(ROOT, "docs", "recipes.md")}`);
+  if (report) console.log(report);
+  const recipe = parsed as Recipe;
+  // Relative paths inside a recipe resolve from the recipe's own folder.
+  recipe.dir = dirname(path);
+  return { path, recipe };
+}
+
+function parseArgsOrHelp<const T extends ParseArgsConfig>(config: T): ReturnType<typeof parseArgs<T>> {
+  try {
+    return parseArgs(config);
+  } catch (e) {
+    throw new Error(`${(e as Error).message.split(". To specify")[0]}. Run \`pshot --help\` for options.`);
+  }
+}
+
+async function version() {
+  const pkg = await Bun.file(join(ROOT, "package.json")).json();
+  const sha = Bun.spawnSync(["git", "rev-parse", "--short", "HEAD"], { cwd: ROOT }).stdout.toString().trim();
+  return `pshot ${pkg.version ?? "0.0.0"}${sha ? ` (${sha})` : ""}`;
+}
+
 async function main() {
   await loadEnv();
-  const { values, positionals } = parseArgs({
+  const { values, positionals } = parseArgsOrHelp({
     allowPositionals: true,
     options: {
       shot: { type: "string" },
@@ -112,16 +157,20 @@ async function main() {
       "no-blur": { type: "boolean", default: false },
       sfx: { type: "boolean", default: false },
       help: { type: "boolean", short: "h" },
+      version: { type: "boolean", short: "v" },
     },
   });
   let [cmd, arg] = positionals;
   if (values.help) return console.log(HELP);
+  if (values.version) return console.log(await version());
+  if (values.theme && values.theme !== "dark" && values.theme !== "light") throw new Error(`--theme must be dark or light (got "${values.theme}")`);
   if (!cmd) {
     if (!existsSync("shots.yaml")) return console.log(HELP);
     cmd = "shots.yaml";
   }
 
   if (cmd === "setup") return setup(arg);
+  if (cmd === "doctor") return doctor();
 
   if (cmd === "video" || cmd === "studio") {
     const opts = {
@@ -142,7 +191,7 @@ async function main() {
   }
 
   if (cmd === "init") {
-    if (existsSync("shots.yaml")) throw new Error("shots.yaml already exists here");
+    if (existsSync("shots.yaml")) throw new Error("shots.yaml already exists here. Edit it, or run `pshot check` to validate it.");
     const project = basename(process.cwd()).toLowerCase().replace(/[^a-z0-9-]+/g, "-");
     await Bun.write("shots.yaml", TEMPLATE(project, arg ?? "http://localhost:3000"));
     console.log(`✓ wrote shots.yaml (project: ${project}). Edit it, then run \`pshot\`.`);
@@ -158,18 +207,26 @@ async function main() {
     return;
   }
   if (cmd === "contact") {
-    console.log(await contactSheet(arg!));
+    const local = !arg && existsSync("shots.yaml") ? (await loadRecipe("shots.yaml")).recipe : undefined;
+    const project = arg ?? local?.project;
+    if (!project) throw new Error("Usage: pshot contact <project> (or run it next to a shots.yaml)");
+    if (!existsSync(join(ROOT, "output", project))) throw new Error(`No finals for "${project}" yet (${join(ROOT, "output", project)})`);
+    const sheet = await contactSheet(project, local?.shots.map((s) => s.id));
+    console.log(sheet ?? `No finals in ${join(ROOT, "output", project)}`);
     return;
   }
 
-  const path = existsSync(cmd) ? resolve(cmd) : join(ROOT, "recipes", `${cmd}.yaml`);
-  if (!existsSync(path)) throw new Error(`Recipe not found: ${cmd} (no file here, and no ${path})`);
-  const recipe = YAML.parse(await Bun.file(path).text()) as Recipe;
-  // Relative paths inside a recipe resolve from the recipe's own folder.
-  recipe.dir = dirname(path);
-  const only = values.shot?.split(",");
+  if (cmd === "check") {
+    const { path, recipe } = await loadRecipe(arg ?? "shots.yaml");
+    console.log(`✓ ${basename(path)}: ${recipe.shots.length} shot(s) (${recipe.shots.map((s) => s.id).join(", ")})`);
+    return;
+  }
+
+  const { path, recipe } = await loadRecipe(cmd);
+  const only = values.shot?.split(",").map((s) => s.trim());
+  const unknown = only?.filter((id) => !recipe.shots.some((s) => s.id === id)) ?? [];
+  if (unknown.length) throw new Error(`No shot "${unknown.join('", "')}" in ${basename(path)}. Shots: ${recipe.shots.map((s) => s.id).join(", ")}`);
   const shots = recipe.shots.filter((s) => !only || only.includes(s.id));
-  if (!shots.length) throw new Error(`No matching shots in ${path}`);
 
   const cliBackdrop: false | string | undefined =
     values.backdrop === undefined
@@ -211,9 +268,10 @@ async function main() {
     }
   }
   if (reports.length) await Bun.write(join(outDir, "_report.json"), JSON.stringify({ reports, failures }, null, 2));
+  if (reports.length) console.log(`\nfinals → ${outDir}/`);
   if (!values["no-contact"] && reports.length) {
-    const sheet = await contactSheet(recipe.project);
-    if (sheet) console.log(`\ncontact sheet → ${sheet}`);
+    const sheet = await contactSheet(recipe.project, recipe.shots.map((s) => s.id));
+    if (sheet) console.log(`contact sheet → ${sheet}`);
   }
   if (values.out && reports.length) {
     const dest = resolve(values.out);

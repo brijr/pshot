@@ -20,9 +20,11 @@ The user's own preferences, from memory or instructions, override pshot's defaul
 ## Workflow
 
 1. **Scout** the site or app (live URL, or the project's dev server; start it if needed). Pick 4–8 views.
-2. **Recipe**: `pshot init <url>` writes `./shots.yaml`. Edit it. Sites with their own theme toggle need
-   `storage: { theme: "{theme}" }`.
-3. **Render**: `pshot`. Iterate with `pshot --shot <id> --reuse`.
+2. **Recipe**: `pshot init <url>` writes `./shots.yaml`. Edit it, then `pshot check` (validates in a second,
+   with "did you mean" hints). Sites with their own theme toggle need `storage: { theme: "{theme}" }`.
+3. **Render**: `pshot`. Iterate with `pshot --shot <id> --reuse`. It prints the finals folder and contact
+   sheet as absolute paths; `_report.json` there lists outputs, QA notes and failures. If something
+   environmental fails (Chromium, Screen Recording, Simulator, Figma token), run `pshot doctor`.
 4. **Review** `~/Projects/pshot/output/<project>/_contact.png` and full-resolution crops. Fix anything off and
    resolve every QA warning.
 5. **Show** the contact sheet and wait for feedback.
@@ -30,7 +32,7 @@ The user's own preferences, from memory or instructions, override pshot's defaul
 
 ```
 pshot [recipe] [--shot a,b] [--theme dark] [--out dir] [--xl] [--reuse] [--no-motion] [--motion-only]
-pshot init [url]   pshot windows   pshot sims   pshot contact <project>
+pshot init [url]   pshot check [recipe]   pshot doctor   pshot windows   pshot sims   pshot contact [project]
 ```
 
 Don't commit `shots.yaml` or rendered images into a project unless the user asks.
