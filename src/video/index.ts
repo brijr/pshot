@@ -188,7 +188,7 @@ export async function runVideo(arg: string | undefined, o: VideoOptions) {
         outputLocation: raw,
         overwrite: true,
         frameRange: range ?? null,
-        onProgress: ({ progress }) => {
+        onProgress: ({ progress }: { progress: number }) => {
           const pct = Math.floor(progress * 100);
           if (pct !== last && pct % 5 === 0) process.stdout.write(`\r  ${pct}%`);
           last = pct;

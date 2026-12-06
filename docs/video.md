@@ -41,7 +41,7 @@ videos:
 
 1. **Gather inputs.** Real UI references: the app itself, captures (`output/<project>-raw/`), the product's
    own design tokens and component CSS. Rebuild the UI in React from those tokens rather than animating
-   screenshots, so text stays sharp at any camera zoom. Pick the backdrop (a Shape `/Art` painting or a canvas).
+   screenshots, so text stays sharp at any camera zoom. Pick the backdrop (a public-domain painting, or a canvas).
 2. **Write the beat grid first**, in `remotion/compositions/<id>/beats.ts`: one line per beat saying what
    the viewer sees by the end of it. Give each state about a second: 60 BPM (half-time of 120, so it still
    lands on a 120 BPM track) at 60fps = 60 frames a state; 20 states is 20s. Half a second per state (one

@@ -5,7 +5,8 @@ description: Make high-end product shots and product videos of websites, local d
 
 # pshot: product shots
 
-`pshot` is a global CLI (installed in `~/Projects/pshot` by default; pshot.dev). Before the first shot in a
+`pshot` is a global CLI (installed in `~/Projects/pshot` by default; pshot.dev). If it lives elsewhere,
+`pshot doctor` prints the location; read the files below from there. Before the first shot in a
 session, read `~/Projects/pshot/CLAUDE.md` (how to work) and `~/Projects/pshot/docs/recipes.md` (every option).
 The user's own preferences, from memory or instructions, override pshot's defaults.
 

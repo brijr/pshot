@@ -132,6 +132,17 @@ Backdrops are a painting (`--backdrop path/to/image.jpg`) or a studio canvas (`w
 `light`). Compositions are React, built from reusable motion primitives (springs, cursor, camera, loops).
 How to write one is in [docs/video.md](docs/video.md).
 
+## Contributing
+
+Issues and pull requests are welcome. pshot is Bun + TypeScript; `CLAUDE.md` is the guide for agents and
+people alike (how pshot is laid out and how it's meant to be used).
+
+```sh
+git clone https://github.com/brijr/pshot && cd pshot
+bun install && (cd remotion && bun install)   # the video half is its own package
+bun run typecheck && bun run test
+```
+
 ## License
 
 MIT. Apple's product bezels are not included in this repository. They are downloaded from Apple and are
@@ -140,3 +151,6 @@ subject to Apple's terms.
 Product videos use [Remotion](https://www.remotion.dev), which has its own license: free for individuals,
 small companies, and non-profits; larger companies need a [Remotion company license](https://www.remotion.dev/license).
 Photos don't use Remotion.
+
+The example video's backdrop is *Lake George* from The Met's Open Access collection (public domain). Geist
+and Geist Mono are bundled under the SIL Open Font License.

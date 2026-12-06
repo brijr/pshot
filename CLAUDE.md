@@ -57,7 +57,7 @@ win over the defaults here.
 
 ## Working on pshot itself
 
-- Bun + TypeScript. `bun run typecheck`, `bun test`. Recipe validation lives in `src/validate.ts`: when you add
+- Bun + TypeScript. `bun run typecheck`, `bun run test` (both need the video half installed: `cd remotion && bun install`). Recipe validation lives in `src/validate.ts`: when you add
   a recipe option, add its key there too, or recipes using it get an "unknown key" warning. Entry point `src/cli.ts`; capture in `src/capture/`, layout and frames in
   `src/compose/`, scroll video in `src/motion/`, contact sheets in `src/deliver/`. Remotion compositions and
   motion primitives in `remotion/` (its own package: `bun install --cwd remotion`, needed for typecheck;

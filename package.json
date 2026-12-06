@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "shot": "bun src/cli.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun scripts/need-video.ts && tsc --noEmit",
+    "test": "bun scripts/need-video.ts && bun test"
   },
   "dependencies": {
     "playwright": "^1.64.0",
