@@ -66,9 +66,10 @@ export async function openWebPage(
   await page.goto(src.url, { waitUntil: "load", timeout: 60_000 });
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
 
+  // One rule per selector: an invalid one (e.g. Playwright's `:has-text()`) only drops itself.
   const hide = [...DEFAULT_HIDE, ...(src.hide ?? [])];
   await page.addStyleTag({
-    content: `${BASE_CSS}\n${hide.join(",\n")} { display: none !important; }\n${src.css ?? ""}`,
+    content: `${BASE_CSS}\n${hide.map((s) => `${s} { display: none !important; }`).join("\n")}\n${src.css ?? ""}`,
   });
 
   // Trigger lazy-loaded content and scroll-reveal animations, then return to the top.
@@ -86,6 +87,13 @@ export async function openWebPage(
   if (src.waitFor) await page.waitForSelector(src.waitFor, { timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(src.delay ?? 800);
+  // Recipe selectors again through Playwright, for `:has-text()` and elements mounted late.
+  for (const sel of src.hide ?? []) {
+    await page
+      .locator(sel)
+      .evaluateAll((els) => els.forEach((e) => (e as HTMLElement).style.setProperty("display", "none", "important")))
+      .catch(() => {});
+  }
   if (opts.still && !src.animations) await page.addStyleTag({ content: STILL_CSS });
 
   return { page, close: () => context.close() };
