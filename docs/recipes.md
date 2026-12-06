@@ -191,6 +191,9 @@ composites it into the layout as 2400×1800, 60fps H.264. `to` and `from` take p
 For `ios` and `mac` sources, `record: <seconds>` makes a real-time recording. `path:` composites an existing
 video. Keep scrolls short and slow: one section, four to six seconds.
 
+For choreographed product motion (cursor, clicks, typing, camera moves, beat-synced loops), use
+`pshot video` and Remotion compositions instead: see [video.md](video.md).
+
 ## Quality checks
 
 Every render reports problems in the terminal and in `_report.json`:

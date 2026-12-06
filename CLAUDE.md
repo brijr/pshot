@@ -40,6 +40,8 @@ win over the defaults here.
   background is close to the canvas color.
 - Multi-device scenes: different screens on each device.
 - Motion: short and slow, one section, 4–6 seconds.
+- Product videos (cursor, clicks, typing, camera, loops): `pshot video`, Remotion compositions in `remotion/`.
+  Beat grid first, then the `--beats` QA sheet, fix every beat, then the 60fps render. See [`docs/video.md`](docs/video.md).
 - The real app in real states beats its marketing site.
 - Brands: tell the story, not just the logo. `recipes/shape-brand.yaml` is the model, numbered like a brand deck:
   mark → wordmark → family → palette → type → app icon → icon set → sizes → favicon → home screen → in product
@@ -51,7 +53,8 @@ win over the defaults here.
 ## Working on pshot itself
 
 - Bun + TypeScript. `bun run typecheck`. Entry point `src/cli.ts`; capture in `src/capture/`, layout and frames in
-  `src/compose/`, video in `src/motion/`, contact sheets in `src/deliver/`.
+  `src/compose/`, scroll video in `src/motion/`, contact sheets in `src/deliver/`. Remotion compositions and
+  motion primitives in `remotion/` (`bun test remotion` checks loop seams), their CLI in `src/video/`.
 - Apple bezels live in `assets/bezels/` (gitignored, downloaded by `scripts/setup-bezels.ts`, measured by
   `scripts/measure-bezels.ts`). Never commit them; Apple's terms don't allow redistribution.
 - The site (pshot.dev) is built from `README.md` by `site/build.ts` and deployed with `bunx wrangler deploy` from

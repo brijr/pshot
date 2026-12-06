@@ -10,6 +10,7 @@ import { listWindows } from "./capture/mac";
 import { contactSheet } from "./deliver/contact";
 import { runShot, type ShotReport } from "./pipeline";
 import type { Recipe, Theme } from "./types";
+import { listVideos, printGrid, runVideo, studio } from "./video";
 
 const HELP = `pshot: product shots of your work
 
@@ -19,6 +20,18 @@ const HELP = `pshot: product shots of your work
   pshot contact <project>        Rebuild the contact sheet
   pshot windows                  List on-screen macOS windows (for mac sources)
   pshot sims                     List iOS simulators
+
+Video (Remotion; compositions in remotion/)
+  pshot video --list             List video compositions
+  pshot video <id> --grid        Print the beat-grid state list
+  pshot video <id> --beats       Render the 1-frame-per-beat QA sheet (_beats-<ratio>.png)
+  pshot video <id|videos.yaml>   Render 60fps H.264 (yuv420p, bt709, +faststart)
+  pshot studio [id]              Open Remotion Studio to scrub live
+    --ratio 16:10              16:9 (1920×1080), 16:10 (1920×1200), 1:1 (1440×1440); comma list ok
+    --backdrop <path|preset>   Painting image, or warm-gray / dark / light
+    --audio <file>             Optional soundtrack (videos are silent by default)
+    --frames 0-119             Render a frame range only
+    --no-blur                  Skip camera motion blur
 
 Options
   --shot a,b         Only these shot ids
@@ -86,6 +99,14 @@ async function main() {
       "no-contact": { type: "boolean", default: false },
       backdrop: { type: "string" },
       out: { type: "string" },
+      ratio: { type: "string" },
+      audio: { type: "string" },
+      beats: { type: "boolean", default: false },
+      "beat-offset": { type: "string" },
+      grid: { type: "boolean", default: false },
+      list: { type: "boolean", default: false },
+      frames: { type: "string" },
+      "no-blur": { type: "boolean", default: false },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -94,6 +115,23 @@ async function main() {
   if (!cmd) {
     if (!existsSync("shots.yaml")) return console.log(HELP);
     cmd = "shots.yaml";
+  }
+
+  if (cmd === "video" || cmd === "studio") {
+    const opts = {
+      ratio: values.ratio,
+      backdrop: values.backdrop,
+      audio: values.audio,
+      beats: values.beats,
+      beatOffset: values["beat-offset"],
+      out: values.out,
+      blur: !values["no-blur"],
+      frames: values.frames,
+    };
+    if (cmd === "studio") return studio(arg, opts);
+    if (values.list || !arg) return listVideos();
+    if (values.grid) return printGrid(arg);
+    return runVideo(arg, opts);
   }
 
   if (cmd === "init") {
