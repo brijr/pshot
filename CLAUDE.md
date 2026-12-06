@@ -38,6 +38,9 @@ win over the defaults here.
 - Close-ups: `layout: bleed` with `edge: corner, zoom: 1.3–1.5`. Pick the corner that keeps the subject in view
   (`bottom-left` for a right-hand panel); `edge: all` + `focus` for a full-canvas close-up. For centered-column sites, use a narrower
   viewport so the content stays in frame.
+- Components (a card, a menu, a form) get `component: <selector>`, not `selector`: alone on transparent, real
+  rounded corners, crisp at any size, real scale. Show states with `actions` (hover, open, focus). The cleanest
+  source is a Storybook iframe URL or a dev-server page with the component on it.
 - `scheme: cross` (light UI on the dark canvas and vice versa) is often the most striking hero when the UI's
   background is close to the canvas color.
 - Multi-device scenes: different screens on each device.

@@ -85,6 +85,10 @@ shots:
       - { type: web, url: https://my-site.com/work, frame: iphone }
     layout: duo
 
+  # One component alone: real corners, crisp at any size.
+  - id: card
+    source: { type: web, component: ".pricing-card" }
+
   # A Figma frame, exported at 4×.
   - id: figma
     source: { type: figma, url: "https://figma.com/design/FILE/NAME?node-id=1-2" }

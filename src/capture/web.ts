@@ -121,7 +121,9 @@ export async function captureWeb(src: WebSource, theme: Theme, dpr: number, out:
   try {
     if (src.scrollTo !== undefined) await scrollTo(page, src.scrollTo);
     if (src.hideFixed ?? !!src.fullPage) await hideFixed(page);
-    if (src.selector) {
+    if (src.component) {
+      await captureComponent(page, src.component, src.dpr ?? dpr, out);
+    } else if (src.selector) {
       await page.locator(src.selector).first().screenshot({ path: out, animations: "disabled" });
     } else {
       await page.screenshot({ path: out, fullPage: !!src.fullPage, animations: src.animations ? "allow" : "disabled" });
@@ -129,6 +131,57 @@ export async function captureWeb(src: WebSource, theme: Theme, dpr: number, out:
   } finally {
     await close();
   }
+}
+
+/** CSS px around a component, so its own shadow and focus ring are kept (trimmed back to the alpha later). */
+const COMPONENT_MARGIN = 48;
+
+/**
+ * Capture one or more elements alone on a transparent background. Everything else is hidden with
+ * `visibility` (layout stays exactly as it was), and Chrome renders just that region at `density` device
+ * px per CSS px, so a small component can be captured far sharper than the page's DPR allows.
+ */
+async function captureComponent(page: Page, component: string | string[], density: number, out: string) {
+  const selectors = Array.isArray(component) ? component : [component];
+  const handles = [];
+  for (const sel of selectors) {
+    const loc = page.locator(sel).first();
+    await loc.waitFor({ state: "visible", timeout: 20_000 }).catch(() => {
+      throw new Error(`component "${sel}" matched nothing visible on ${page.url()}`);
+    });
+    handles.push(await loc.elementHandle());
+  }
+  await handles[0]!.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const box = await page.evaluate((els) => {
+    const root = document.documentElement;
+    for (const n of [root, document.body]) {
+      n.style.setProperty("visibility", "hidden", "important");
+      n.style.setProperty("background", "transparent", "important");
+    }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const el of els as HTMLElement[]) {
+      el.style.setProperty("visibility", "visible", "important");
+      const r = el.getBoundingClientRect();
+      x0 = Math.min(x0, r.left + scrollX);
+      y0 = Math.min(y0, r.top + scrollY);
+      x1 = Math.max(x1, r.right + scrollX);
+      y1 = Math.max(y1, r.bottom + scrollY);
+    }
+    return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+  }, handles);
+  if (!box.width || !box.height) throw new Error(`component "${selectors.join(", ")}" has no size`);
+
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
+  const m = COMPONENT_MARGIN;
+  const { data } = await cdp.send("Page.captureScreenshot", {
+    format: "png",
+    captureBeyondViewport: true,
+    clip: { x: Math.max(0, box.x - m), y: Math.max(0, box.y - m), width: box.width + 2 * m, height: box.height + 2 * m, scale: density },
+  });
+  await Bun.write(out, Buffer.from(data, "base64"));
+  await Bun.write(`${out}.json`, JSON.stringify({ density }));
 }
 
 /** Hide position:fixed elements, which otherwise float mid-page in full-page captures. */

@@ -17,7 +17,7 @@ const MOTION_KINDS = ["scroll", "video"];
 const SHOT_KEYS = ["id", "source", "sources", "layout", "themes", "ratio", "options", "motion"];
 const BASE_KEYS = ["type", "crop", "aspect", "frame", "radius", "background", "window", "pad", "bare", "outline", "rasterWidth", "dark", "light"];
 const SOURCE_KEYS: Record<(typeof SOURCE_TYPES)[number], string[]> = {
-  web: ["url", "viewport", "dpr", "scheme", "fullPage", "selector", "scrollTo", "waitFor", "delay", "hide", "css", "actions", "animations", "storage", "hideFixed"],
+  web: ["url", "viewport", "dpr", "scheme", "fullPage", "selector", "component", "scrollTo", "waitFor", "delay", "hide", "css", "actions", "animations", "storage", "hideFixed"],
   figma: ["url", "node", "scale", "format"],
   mac: ["app", "title", "size", "activate"],
   ios: ["device", "app", "url", "scheme", "delay"],
@@ -169,6 +169,13 @@ function checkSource(
   if (need && (s[need] === undefined || s[need] === "") && fallback === undefined)
     errors.push(`${where}: a ${type} source needs \`${need}\`${type === "web" ? " (or set defaults.web.url)" : ""}.`);
 
+  if (type === "web" && s.component !== undefined) {
+    const list = Array.isArray(s.component) ? s.component : [s.component];
+    if (!list.length || list.some((c) => typeof c !== "string" || !c)) errors.push(`${where}: \`component\` is a selector, or a list of them.`);
+    if (s.selector !== undefined) warnings.push(`${where}: \`component\` and \`selector\` both set; \`component\` wins`);
+    if (s.frame !== undefined && s.frame !== "none") errors.push(`${where}: a component can't go in a device frame; drop \`frame\`, or capture the page instead.`);
+    if (s.fullPage) warnings.push(`${where}: \`fullPage\` does nothing with \`component\``);
+  }
   if (s.frame !== undefined && !(String(s.frame) in FRAMES)) errors.push(`${where}: frame "${s.frame}" isn't a frame${hint(s.frame, Object.keys(FRAMES))}`);
   if (s.scheme !== undefined && !SCHEMES.includes(String(s.scheme))) errors.push(`${where}: scheme "${s.scheme}"${hint(s.scheme, SCHEMES)}`);
   if (s.viewport !== undefined && !/^\d+x\d+$/.test(String(s.viewport))) errors.push(`${where}: viewport "${s.viewport}" should look like "1280x800"`);

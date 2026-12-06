@@ -66,6 +66,12 @@ const none: Frame = {
       // Artwork straight on the canvas: no card, clip, hairline, or shadow.
       return { under: "", over: "", screen: { ...r, radius: "0", padTop: 0, fill: "transparent", dropShadow: "none" } };
     }
+    if (asset.source.type === "web" && asset.source.component) {
+      // A component carries its own shape, border and radius: just a soft shadow on its alpha. One
+      // with no surface of its own (a bare table, a text link) gets none: a shadow on every glyph smudges.
+      const solid = (asset.coverage ?? 1) >= 0.5;
+      return { under: "", over: "", screen: { ...r, radius: "0", padTop: 0, fill: "transparent", dropShadow: solid ? t.componentShadow : "none" } };
+    }
     if ((asset.source.type === "mac" || asset.source.window) && custom === undefined) {
       // Native windows carry their own rounded alpha corners and border.
       return {

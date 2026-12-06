@@ -4,7 +4,7 @@ import { capture, captureVariant, resolvePath, ROOT } from "./capture";
 import { recordIos } from "./capture/ios";
 import { recordMac } from "./capture/mac";
 import { frameViewport } from "./compose/frames";
-import { LAYOUTS } from "./compose/layouts";
+import { COMPONENT_ZOOM, LAYOUTS } from "./compose/layouts";
 import { render, type QaNote, type RenderInput } from "./compose/render";
 import { composite, recordScroll } from "./motion";
 import { BASE_WIDTH, parseRatio, SCALE } from "./tokens";
@@ -92,10 +92,12 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
     const assets: Asset[] = [];
     // Per-theme overrides (e.g. `dark: { node: … }`) are merged in for this theme only.
     const sources = baseSources.map((b) => (b[theme] ? ({ ...b, ...b[theme], themed: true } as unknown as Source) : b));
-    const dprs: number[] = sources.map(() => scale);
+    // Components are captured at the density their zoom needs straight away (CSS px × zoom × scale).
+    const zoom = (shot.options as { zoom?: number } | undefined)?.zoom ?? COMPONENT_ZOOM;
+    const dprs: number[] = sources.map((s) => (s.type === "web" && s.component && !s.dpr ? Math.ceil(scale * zoom * 1.02 * 100) / 100 : scale));
     for (const [i, src] of sources.entries()) {
       assets.push(
-        await capture(src, { project: recipe.project, key: `${shot.id}-${i}`, theme, dpr: scale, reuse: o.reuse, baseDir: recipe.dir }),
+        await capture(src, { project: recipe.project, key: `${shot.id}-${i}`, theme, dpr: dprs[i]!, reuse: o.reuse, baseDir: recipe.dir }),
       );
     }
     const layout = LAYOUTS[layoutKind](assets, W, H, shot.options ?? {});
@@ -121,7 +123,9 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
         const retry = res.qa.filter((n) => n.upscale && ["web", "html"].includes(sources[n.item]!.type) && !(sources[n.item] as any).dpr);
         if (!retry.length) break;
         for (const n of retry) {
-          const dpr = Math.min(Math.ceil(dprs[n.item]! * n.upscale! * 1.02 * 100) / 100, 5);
+          // Page captures cap at 5× (the whole viewport is rendered); components render only their own box.
+          const cap = sources[n.item]!.type === "web" && (sources[n.item] as { component?: unknown }).component ? 16 : 5;
+          const dpr = Math.min(Math.ceil(dprs[n.item]! * n.upscale! * 1.02 * 100) / 100, cap);
           if (dpr <= dprs[n.item]! && pass > 0) continue; // at the cap
           log(`↻ item ${n.item}: re-capturing at ${dpr}× to avoid upscaling`);
           dprs[n.item] = dpr;

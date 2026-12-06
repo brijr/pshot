@@ -53,7 +53,8 @@ Keys starting with `_` are left alone, so they can hold YAML anchors.
 | `scheme` | `match` (default: dark UI for dark shots, if the site supports it), `dark`, `light`, or `cross` (light UI on the dark canvas and vice versa). |
 | `storage` | localStorage set before the page loads, e.g. `{ theme: "{theme}" }` for sites with their own theme toggle. |
 | `fullPage` | Capture the whole page (pairs with the `bleed` layout). |
-| `selector` | Capture one element. |
+| `component` | Shoot a component on its own (see [Components](#components)). A selector, or a list (a trigger and its popover). |
+| `selector` | Capture one element's box, page background included. For a clean component shot use `component`. |
 | `scrollTo` | Scroll to a y position or selector first. |
 | `hide` | Extra selectors to hide (cookie banners and common chat widgets are hidden already). |
 | `hideFixed` | Hide fixed-position elements. On by default for `fullPage`. |
@@ -112,6 +113,44 @@ picks a per-theme file. `window: true`
 treats it as a native window capture (alpha corners, drop shadow). `density` (default 2) says what pixel
 density it was captured at.
 
+### Components
+
+`component: <selector>` shoots one piece of UI instead of the page: a card, a button, an input, a menu.
+
+```yaml
+- id: card
+  source: { type: web, url: http://localhost:6006/iframe.html?id=card--default, component: ".card" }
+
+- id: menu-open
+  source:
+    type: web
+    actions: [{ click: 'button:has-text("Columns")' }]
+    component: ['button:has-text("Columns")', '[role="menu"]']   # the trigger and its portal
+
+- id: set                         # several at one shared scale
+  sources:
+    - { type: web, component: ".card" }
+    - { type: web, component: "button.primary" }
+  layout: row
+```
+
+What it does differently from `selector`:
+
+- **Alone, on transparent.** Everything else on the page is hidden (layout untouched), so the component's
+  real rounded corners and its own shadow come through, with no square of page background behind them.
+- **Sharp at any size.** Only the component's box is rendered, at whatever density the shot needs (up to
+  16×), so a 100px button is as crisp as a full page. Page captures stop at 5×.
+- **No double frame.** It's drawn straight on the canvas with a soft shadow that follows its shape, not
+  inside pshot's card. A component with no surface of its own (a bare table, a text link) gets no shadow.
+- **Real scale.** It's drawn at `zoom` × its CSS size (default 2.5 on the 1600-wide grid), so a button stays
+  button-sized and a set keeps its proportions in a `row`. Big components shrink to fit (`maxFill`, default
+  0.76). `fill` sizes it like any other screen instead.
+
+States: `actions` run first, so `{ hover: sel }`, `{ click: sel }`, `{ press: Tab }` (focus ring), or
+`{ type: [sel, text] }` capture hover, open, focus and filled states. The cleanest source is the component
+on its own: a Storybook story's `iframe.html?id=…` URL, or a page in the project's dev server. Use
+`scheme: cross` for a light component on the dark canvas.
+
 ### Options for every source
 
 `frame` (`iphone`, `ipad`, `macbook`, `display`), `crop: [x, y, w, h]` (pixels or 0–1 fractions),
@@ -139,11 +178,11 @@ source:
 
 | layout | | options |
 |---|---|---|
-| `single` | One screen, centered. `height` sizes by canvas height (a consistent scale across a set); `optical` centers the artwork's visual mass instead of its box. | `fill`, `height`, `optical`, `offsetX`, `offsetY` |
+| `single` | One screen, centered. `height` sizes by canvas height (a consistent scale across a set); `optical` centers the artwork's visual mass instead of its box. Components are drawn at real scale (`zoom`). | `fill`, `height`, `optical`, `offsetX`, `offsetY`, `zoom`, `maxFill` |
 | `detail` | Like single, tighter. Pair with `crop` or `selector`. | `fill` |
 | `bleed` | The screen runs off the canvas. `edge` names the sides it runs off: an edge, a corner, or `all`. A corner with `zoom` makes close-ups where the UI reads big; pick the corner that keeps the part you want in view (`bottom-left` shows a right-hand panel). `all` fills the canvas with no window edge in view, centered on `focus` (`[x, y]`, 0–1 of the UI). With `size` and `bare` it makes a giant mark running off the corner. | `edge` (`bottom`, `top`, `left`, `right`, `corner` = `bottom-right`, `bottom-left`, `top-right`, `top-left`, `all`), `focus`, `size`, `zoom`, `inset`, `insetX`, `insetY` |
 | `duo` | Two screens. Unframed: an equal-height row. With frames: the second device sits in front of the first. | `scale`, `overlap`, `dropB` |
-| `row` | Equal-height row. | `gap`, `fill` |
+| `row` | Equal-height row. Components keep one shared scale instead, centered on a line. | `gap`, `fill`, `zoom` |
 | `grid` | Uniform grid. `equalHeight` gives every item the same height (a logo family at one type size). | `cols`, `gap`, `equalHeight`, `align: left` |
 | `stagger` | Cascade with alternating offsets. | `size`, `offset`, `gap`, `rotate` |
 

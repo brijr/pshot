@@ -68,6 +68,11 @@ export async function capture(src: Source, o: CaptureOpts): Promise<Asset> {
   }
 
   const processed = await postProcess(raw, src);
+  if (src.type === "web" && src.component) {
+    // The density the raw file was actually captured at (a reused capture may be from an auto-DPR pass).
+    const meta = Bun.file(`${raw}.json`);
+    processed.density = (await meta.exists()) ? (await meta.json()).density : (src.dpr ?? o.dpr);
+  }
   return processed;
 }
 
@@ -108,8 +113,8 @@ async function postProcess(raw: string, src: Source): Promise<Asset> {
     img = sharp(out);
   }
   let transparent = !(await img.clone().stats()).isOpaque;
-  // Bare transparent artwork: trim empty margins so layouts center what's actually visible.
-  if (transparent && src.bare) {
+  // Bare artwork and components: trim empty margins so layouts center what's actually visible.
+  if (transparent && (src.bare || (src.type === "web" && src.component))) {
     const next = raw.replace(/\.png$/, ".trim.png");
     const info = await sharp(out).trim({ threshold: 1 }).png().toFile(next);
     out = next;
@@ -120,6 +125,7 @@ async function postProcess(raw: string, src: Source): Promise<Asset> {
   }
   // Alpha-weighted center of the artwork, for optical centering of logos.
   let centroid: Asset["centroid"];
+  let coverage: number | undefined;
   if (transparent) {
     const n = 64;
     const a = await img.clone().ensureAlpha().resize(n, n, { fit: "fill" }).extractChannel(3).raw().toBuffer();
@@ -131,6 +137,7 @@ async function postProcess(raw: string, src: Source): Promise<Asset> {
       sw += w;
     }
     if (sw) centroid = { x: (sx / sw + 0.5) / n, y: (sy / sw + 0.5) / n };
+    coverage = sw / (a.length * 255);
   }
 
   // Sample the top strip (status bar tinting for phone frames).
@@ -159,5 +166,5 @@ async function postProcess(raw: string, src: Source): Promise<Asset> {
     }
   }
 
-  return { path: out, width, height, source: src, topLuma, topColor, edgeLuma: sum / count, transparent, centroid };
+  return { path: out, width, height, source: src, topLuma, topColor, edgeLuma: sum / count, transparent, centroid, coverage };
 }

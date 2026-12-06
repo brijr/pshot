@@ -15,6 +15,8 @@ The user's own preferences, from memory or instructions, override pshot's defaul
 - 4:3 at 3200×2400. Every shot in dark and light.
 - Minimal framing by default; device frames (`iphone`, `ipad`, `macbook`, `display`) when they help.
   Close-ups: `layout: bleed` with `edge: corner, zoom: 1.3–1.5`.
+- Single components (a card, button, menu, form): `source: { type: web, component: "<selector>" }`. A list
+  shows a trigger with its popover; `layout: row` shows a set at one scale; `actions` set hover/open/focus.
 - Never upscale. Real, fully loaded content. Every shot in a set shows different content.
 
 ## Workflow

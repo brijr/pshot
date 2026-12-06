@@ -67,6 +67,16 @@ describe("validateRecipe", () => {
     expect(errors).toEqual(['shot "a" source assets.logo: type "figmaa" isn\'t a source type (did you mean "figma"?)']);
   });
 
+  test("component sources", () => {
+    expect(validateRecipe(base([{ id: "a", source: { type: "web", component: ".card" } }, { id: "b", source: { type: "web", component: [".trigger", "[role=menu]"] } }]))).toEqual({ errors: [], warnings: [] });
+    const { errors, warnings } = validateRecipe(base([{ id: "a", source: { type: "web", component: [".x", 3], frame: "iphone", selector: ".y" } }]));
+    expect(errors).toEqual([
+      'shot "a" source: `component` is a selector, or a list of them.',
+      'shot "a" source: a component can\'t go in a device frame; drop `frame`, or capture the page instead.',
+    ]);
+    expect(warnings).toEqual(['shot "a" source: `component` and `selector` both set; `component` wins']);
+  });
+
   test("every recipe in recipes/ is valid", () => {
     const dir = join(import.meta.dir, "..", "recipes");
     for (const f of readdirSync(dir).filter((f) => f.endsWith(".yaml"))) {

@@ -39,9 +39,11 @@ const single: LayoutFn = ([a], W, H, o) => {
   const asset = a!;
   const aspect = aspectOf(asset);
   const fill = o.fill ?? (asset.source.frame && asset.source.frame !== "none" ? 0.84 : 0.8);
-  const { w, h } = o.height
-    ? fit(aspect, W * 0.9, H * o.height)
-    : fit(aspect, W * (o.fillX ?? fill), H * (o.fillY ?? fill));
+  const { w, h } = isComponent(asset) && o.fill === undefined && o.height === undefined
+    ? componentSize(asset, W, H, o)
+    : o.height
+      ? fit(aspect, W * 0.9, H * o.height)
+      : fit(aspect, W * (o.fillX ?? fill), H * (o.fillY ?? fill));
   const rect = center(W, H, w, h, (o.offsetY ?? 0) * H);
   rect.x += (o.offsetX ?? 0) * W;
   if (o.optical && asset.centroid) {
@@ -53,9 +55,26 @@ const single: LayoutFn = ([a], W, H, o) => {
 
 const detail: LayoutFn = (assets, W, H, o) => single(assets, W, H, { fill: 0.88, ...o });
 
+const isComponent = (a: Asset) => a.source.type === "web" && !!a.source.component;
+
+/** Default zoom for components: CSS px → canvas px on the 1600-wide grid. */
+export const COMPONENT_ZOOM = 2.5;
+
+/**
+ * Components keep their real proportions to each other: drawn at `zoom` × their CSS size (so a button
+ * stays button-sized next to a card), only shrunk if that would overflow `maxFill` of the canvas.
+ */
+function componentSize(a: Asset, W: number, H: number, o: Opts) {
+  const aspect = a.width / a.height;
+  const max = fit(aspect, W * (o.maxFill ?? 0.76), H * (o.maxFill ?? 0.76));
+  const w = Math.min(uiWidth(a) * (o.zoom ?? COMPONENT_ZOOM), max.w);
+  return { w, h: w / aspect };
+}
+
 /** Width of the UI in its own CSS px (what "100%" means for `zoom`). */
 function uiWidth(a: Asset): number {
   const src = a.source;
+  if (src.type === "web" && src.component) return a.width / (a.density ?? 2);
   if (src.type === "web" && src.viewport) return parseInt(src.viewport);
   if (src.type === "figma") return a.width / Math.min(src.scale ?? 4, 4);
   if (src.type === "ios") return a.width / 3;
@@ -112,6 +131,24 @@ const bleed: LayoutFn = ([a], W, H, o) => {
 /** Equal-height row, centered (desktop + mobile, three phones, …). */
 const row: LayoutFn = (assets, W, H, o) => {
   const gap = W * (o.gap ?? 0.03);
+  if (assets.every(isComponent) && o.fill === undefined && o.fillY === undefined) {
+    // Components side by side at one shared CSS scale, centered on a common line: a button stays
+    // smaller than the card next to it. Shrunk together only if the row would overflow.
+    const sizes = assets.map((a) => ({ w: uiWidth(a) * (o.zoom ?? COMPONENT_ZOOM), aspect: a.width / a.height }));
+    const total = sizes.reduce((s, z) => s + z.w, 0) + gap * (assets.length - 1);
+    const tallest = Math.max(...sizes.map((z) => z.w / z.aspect));
+    const k = Math.min(1, (W * (o.maxFill ?? 0.84)) / total, (H * (o.maxFill ?? 0.76)) / tallest);
+    let x = (W - (total - gap * (assets.length - 1)) * k - gap * (assets.length - 1)) / 2;
+    return {
+      items: assets.map((asset, i) => {
+        const w = sizes[i]!.w * k;
+        const h = w / sizes[i]!.aspect;
+        const rect = { x, y: (H - h) / 2, w, h };
+        x += w + gap;
+        return { asset, rect };
+      }),
+    };
+  }
   const aspects = assets.map(aspectOf);
   const sum = aspects.reduce((s, a) => s + a, 0);
   const maxW = W * (o.fill ?? 0.84);

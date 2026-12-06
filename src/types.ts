@@ -45,8 +45,15 @@ export interface WebSource extends BaseSource {
   /** Color scheme to emulate. "match" captures dark UI for dark shots, light for light. */
   scheme?: Scheme;
   fullPage?: boolean;
-  /** Capture only this element. */
+  /** Capture only this element (its box, including whatever page shows behind it). */
   selector?: string;
+  /**
+   * Shoot a component on its own: everything else on the page is hidden, the background is
+   * transparent (the component's real rounded corners and shadow), it's captured at whatever density
+   * the shot needs, and drawn straight on the canvas with a soft shadow. A list shows several elements
+   * together, e.g. a trigger and the popover it opened.
+   */
+  component?: string | string[];
   /** Scroll to this y (px) or selector before capture. */
   scrollTo?: number | string;
   waitFor?: string;
@@ -223,4 +230,8 @@ export interface Asset {
   transparent?: boolean;
   /** Alpha-weighted center of the artwork (0–1), for optical centering. */
   centroid?: { x: number; y: number };
+  /** Device pixels per CSS px of the capture (component captures), so layouts can size by CSS scale. */
+  density?: number;
+  /** Share of the image that's solid (mean alpha, 0–1). Low = text and lines with no surface of their own. */
+  coverage?: number;
 }

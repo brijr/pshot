@@ -16,6 +16,8 @@ export const THEMES: Record<
     shadowStrong: string;
     dropShadow: string;
     dropShadowBackdrop: string;
+    /** Components on the canvas: softer than a window, following their own alpha. */
+    componentShadow: string;
   }
 > = {
   dark: {
@@ -28,6 +30,7 @@ export const THEMES: Record<
     shadow: "0 2px 4px rgba(0,0,0,.4), 0 24px 64px rgba(0,0,0,.55)",
     dropShadow: "drop-shadow(0 24px 48px rgba(0,0,0,.55))",
     dropShadowBackdrop: "drop-shadow(0 8px 20px rgba(0,0,0,.42)) drop-shadow(0 36px 72px rgba(0,0,0,.58))",
+    componentShadow: "drop-shadow(0 2px 4px rgba(0,0,0,.35)) drop-shadow(0 16px 40px rgba(0,0,0,.45))",
   },
   light: {
     bg: "#FAFAFA",
@@ -40,6 +43,7 @@ export const THEMES: Record<
       "0 1px 2px rgba(0,0,0,.04), 0 4px 8px rgba(0,0,0,.04), 0 16px 32px rgba(0,0,0,.05), 0 40px 80px rgba(0,0,0,.07)",
     dropShadow: "drop-shadow(0 4px 8px rgba(0,0,0,.05)) drop-shadow(0 32px 64px rgba(0,0,0,.08))",
     dropShadowBackdrop: "drop-shadow(0 6px 16px rgba(0,0,0,.09)) drop-shadow(0 32px 68px rgba(0,0,0,.15))",
+    componentShadow: "drop-shadow(0 1px 2px rgba(0,0,0,.05)) drop-shadow(0 12px 32px rgba(0,0,0,.07))",
   },
 };
 
