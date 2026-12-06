@@ -25,6 +25,8 @@ export type VideoProps = {
   audio: string | null;
   /** UI sound effects (clicks, keys) on the motion's exact frames. Off by default. */
   sfx: boolean;
+  /** Composition-specific props (e.g. template images/labels from videos.yaml or --prop). */
+  data?: Record<string, unknown>;
 };
 
 export const DEFAULT_PROPS: VideoProps = { ratio: "16:10", backdrop: "warm-gray", motionBlur: true, audio: null, sfx: false };

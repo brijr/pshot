@@ -10,15 +10,46 @@ const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2
  * Record a perfectly smooth eased scroll by stepping the page frame-by-frame and
  * capturing each frame, so there are no dropped frames and no timing jitter.
  */
-export async function recordScroll(src: WebSource, theme: Theme, dpr: number, m: Motion, out: string) {
+export async function recordScroll(src: WebSource, theme: Theme, dpr: number, m: Motion, out: string, baseDir?: string) {
   const fps = m.fps ?? 60;
   const duration = m.duration ?? 4;
   const hold = m.hold ?? 0.6;
-  const { page, close } = await openWebPage(src, theme, dpr, { still: false });
+  const containerSel = m.container;
+  const { page, close } = await openWebPage(src, theme, dpr, { still: false, baseDir });
   try {
+    if (containerSel) {
+      const exists = await page.evaluate((sel) => !!document.querySelector(sel), containerSel);
+      if (!exists) throw new Error(`motion.container "${containerSel}" matched nothing on ${src.url}`);
+    }
+    const maxScroll = async (): Promise<number> => {
+      if (!containerSel) return page.evaluate(() => Math.max(0, document.documentElement.scrollHeight - window.innerHeight));
+      return page.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        return el ? Math.max(0, el.scrollHeight - el.clientHeight) : 0;
+      }, containerSel);
+    };
+    const setScroll = async (y: number) => {
+      await page.evaluate(
+        ([sel, pos]) =>
+          new Promise<void>((r) => {
+            if (sel) {
+              const el = document.querySelector(sel);
+              if (el) {
+                el.scrollTop = pos;
+                el.dispatchEvent(new Event("scroll", { bubbles: true }));
+              }
+            } else {
+              window.scrollTo(0, pos);
+            }
+            requestAnimationFrame(() => requestAnimationFrame(() => r()));
+          }),
+        [containerSel ?? "", y] as const,
+      );
+    };
+
     // Targets: px, "end", or any Playwright selector (incl. :has-text()). Unmatched selectors warn.
-    const resolve = async (target: number | string | undefined, fallback: "top" | "end"): Promise<number> => {
-      const max = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    const resolveTarget = async (target: number | string | undefined, fallback: "top" | "end"): Promise<number> => {
+      const max = await maxScroll();
       if (target === undefined) return fallback === "end" ? max : 0;
       if (target === "end") return max;
       if (typeof target === "number") return Math.min(target, max);
@@ -27,16 +58,21 @@ export async function recordScroll(src: WebSource, theme: Theme, dpr: number, m:
         console.log(`   ! motion target "${target}" matched nothing; using ${fallback === "end" ? "the end" : "the top"}`);
         return fallback === "end" ? max : 0;
       }
-      const top = await el.evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
-      return Math.min(top, max);
+      const top = containerSel
+        ? await el.evaluate((e, sel) => {
+            const c = document.querySelector(sel)!;
+            return e.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop;
+          }, containerSel)
+        : await el.evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
+      return Math.min(Math.max(0, top), max);
     };
-    const from = await resolve(m.from, "top");
-    const to = await resolve(m.to, "end");
-    await page.evaluate((y) => window.scrollTo(0, y), from);
+    const from = await resolveTarget(m.from, "top");
+    const to = await resolveTarget(m.to, "end");
+    await setScroll(from);
     await page.waitForTimeout(400);
 
     const total = Math.round(fps * (duration + hold * 2));
-    log(`record scroll ${from}→${Math.round(to)}px, ${total} frames @${fps}fps`);
+    log(`record scroll ${containerSel ? `(${containerSel}) ` : ""}${Math.round(from)}→${Math.round(to)}px, ${total} frames @${fps}fps`);
     const ff = Bun.spawn(
       [
         "ffmpeg", "-y", "-loglevel", "error",
@@ -49,14 +85,7 @@ export async function recordScroll(src: WebSource, theme: Theme, dpr: number, m:
     for (let f = 0; f < total; f++) {
       const t = Math.min(Math.max((f / fps - hold) / duration, 0), 1);
       const y = from + (to - from) * easeInOutCubic(t);
-      await page.evaluate(
-        (y) =>
-          new Promise<void>((r) => {
-            window.scrollTo(0, y);
-            requestAnimationFrame(() => requestAnimationFrame(() => r()));
-          }),
-        y,
-      );
+      await setScroll(y);
       const { data } = await cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 95, optimizeForSpeed: true });
       ff.stdin.write(Buffer.from(data, "base64"));
     }

@@ -1,12 +1,18 @@
 import type React from "react";
 import { Composition } from "remotion";
+import { BeforeAfter } from "./compositions/before-after";
+import { Devices } from "./compositions/devices";
 import { GuiDesignMode } from "./compositions/gui-design-mode";
+import { Showcase } from "./compositions/showcase";
 import { durationInFrames } from "./lib/beats";
 import { DEFAULT_PROPS, RATIOS, type VideoProps } from "./lib/presets";
 import { VIDEOS } from "./registry";
 
 const COMPONENTS: Record<keyof typeof VIDEOS, React.FC<VideoProps>> = {
   "gui-design-mode": GuiDesignMode,
+  "before-after": BeforeAfter,
+  showcase: Showcase,
+  devices: Devices,
 };
 
 export const Root: React.FC = () => (

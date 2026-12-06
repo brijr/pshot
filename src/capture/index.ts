@@ -3,7 +3,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import sharp from "sharp";
 import { parseRatio, resolveScheme } from "../tokens";
 import type { Asset, Source, Theme } from "../types";
-import { ensureParent, log } from "../util";
+import { ensureParent, expandHome, log } from "../util";
 import { pathToFileURL } from "node:url";
 import { captureFigma, rasterizeSvg } from "./figma";
 import { captureHtml } from "./html";
@@ -35,9 +35,10 @@ export interface CaptureOpts {
 }
 
 export function resolvePath(rel: string, baseDir?: string): string {
-  if (isAbsolute(rel)) return rel;
-  const local = baseDir ? join(baseDir, rel) : undefined;
-  return local && existsSync(local) ? local : join(ROOT, rel);
+  const expanded = expandHome(rel);
+  if (isAbsolute(expanded)) return expanded;
+  const local = baseDir ? join(baseDir, expanded) : undefined;
+  return local && existsSync(local) ? local : join(ROOT, expanded);
 }
 
 export async function capture(src: Source, o: CaptureOpts): Promise<Asset> {
@@ -52,7 +53,7 @@ export async function capture(src: Source, o: CaptureOpts): Promise<Asset> {
     else await Bun.write(raw, Bun.file(p));
   } else if (!(o.reuse && existsSync(raw))) {
     log(`capture ${src.type} → ${o.key} (${variant})`);
-    if (src.type === "web") await captureWeb(src, o.theme, o.dpr, raw);
+    if (src.type === "web") await captureWeb(src, o.theme, o.dpr, raw, o.baseDir);
     else if (src.type === "figma") await captureFigma(src, raw, o.reuse);
     else if (src.type === "mac") await captureMac(src, raw);
     else if (src.type === "ios") await captureIos(src, o.theme, raw);

@@ -36,6 +36,17 @@ interface BaseSource {
   light?: Record<string, unknown>;
 }
 
+export interface CookieSpec {
+  name: string;
+  value: string;
+  url?: string;
+  domain?: string;
+  path?: string;
+  httpOnly?: boolean;
+  secure?: boolean;
+  sameSite?: "Strict" | "Lax" | "None";
+}
+
 export interface WebSource extends BaseSource {
   type: "web";
   url: string;
@@ -72,6 +83,12 @@ export interface WebSource extends BaseSource {
   storage?: Record<string, string>;
   /** Hide position:fixed elements (floating CTAs, clocks…). Defaults to true for fullPage. */
   hideFixed?: boolean;
+  /** Path to a Playwright storageState JSON file (created by `pshot login <url>`). Supports `~/`. */
+  auth?: string;
+  /** Extra HTTP headers (e.g. Authorization, x-vercel-protection-bypass). Supports `${ENV_VAR}`. */
+  headers?: Record<string, string>;
+  /** Cookies to inject before navigating. Supports `${ENV_VAR}` in `value`. */
+  cookies?: CookieSpec[];
 }
 
 export interface FigmaSource extends BaseSource {
@@ -157,6 +174,8 @@ export interface Motion {
   fps?: number;
   /** For kind: video — path to the recording (or recorded via `ios`/`mac` sources). */
   path?: string;
+  /** CSS selector of an inner scrollable container (e.g. Lenis / app shell pane) instead of `window`. */
+  container?: string;
   /** Seconds to record for ios/mac sources. */
   record?: number;
 }

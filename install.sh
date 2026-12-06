@@ -73,7 +73,7 @@ fi
 # Clone or update
 if [ -d "$DIR/.git" ]; then
   say "Updating $DIR"
-  git -C "$DIR" pull --ff-only
+  git -C "$DIR" pull --ff-only || die "Could not fast-forward $DIR (local changes?). Commit/stash them, or move custom videos into your own project with \`pshot video init\`."
 else
   say "Cloning $REPO into $DIR"
   mkdir -p "$(dirname "$DIR")"
@@ -98,9 +98,14 @@ if [ -z "${PSHOT_SKIP_LINK:-}" ]; then
   chmod +x src/cli.ts
   bun link >/dev/null
 
-  say "Installing the Claude Code skill"
-  mkdir -p "$HOME/.claude/skills"
+  say "Installing the agent skill (Claude Code, ~/.agents, Codex)"
+  mkdir -p "$HOME/.claude/skills" "$HOME/.agents/skills"
   ln -sfn "$DIR/skills/pshot" "$HOME/.claude/skills/pshot"
+  ln -sfn "$DIR/skills/pshot" "$HOME/.agents/skills/pshot"
+  if [ -d "$HOME/.codex" ]; then
+    mkdir -p "$HOME/.codex/skills"
+    ln -sfn "$DIR/skills/pshot" "$HOME/.codex/skills/pshot"
+  fi
 fi
 
 [ -f .env ] || cp .env.example .env

@@ -19,18 +19,22 @@ shots:
 ## CLI
 
 ```
-pshot [recipe] [options]   Render a recipe. Defaults to ./shots.yaml.
-pshot init [url]           Write a starter ./shots.yaml
-pshot check [recipe]       Validate a recipe without capturing (typos get a "did you mean")
-pshot contact [project]    Rebuild a contact sheet, in recipe order
-pshot windows              List on-screen macOS windows (for mac sources)
-pshot sims                 List iOS simulators
-pshot doctor               What's installed, what isn't, and the fix for each
+pshot [recipe] [options]       Render a recipe. Defaults to ./shots.yaml.
+pshot init [url]               Write a starter ./shots.yaml
+pshot check [recipe]           Validate a recipe without capturing (typos get a "did you mean")
+pshot login <url> [--out file] Sign in in Chromium and save Playwright auth state
+pshot contact [project]        Rebuild a contact sheet, in recipe order
+pshot windows                  List on-screen macOS windows (for mac sources)
+pshot sims                     List iOS simulators
+pshot doctor                   What's installed, what isn't, and the fix for each
 
 --shot a,b           Only these shot ids          --reuse        Reuse raw captures (fast layout iteration)
 --theme dark         Only one theme               --no-motion    Skip videos
---backdrop <path>    Canvas backdrop image        --motion-only  Only videos
---out <dir>          Also copy finals into <dir>  --no-contact   Skip the contact sheet
+--format png|webp|jpg Still output format         --motion-only  Only videos
+--web                Also write 1600px web exports --no-contact  Skip the contact sheet
+--poster             Write 1600px .webp video poster
+--backdrop <path>    Canvas backdrop image
+--out <dir>          Also copy finals into <dir>
 --xl                 4800×3600
 ```
 
@@ -52,6 +56,9 @@ Keys starting with `_` are left alone, so they can hold YAML anchors.
 | `viewport` | CSS size, e.g. `1280x800`. Smaller viewports make UI read bigger. With a `frame`, it's computed from the device screen. |
 | `scheme` | `match` (default: dark UI for dark shots, if the site supports it), `dark`, `light`, or `cross` (light UI on the dark canvas and vice versa). |
 | `storage` | localStorage set before the page loads, e.g. `{ theme: "{theme}" }` for sites with their own theme toggle. |
+| `auth` | Path to a Playwright `storageState` JSON file (create one with `pshot login <url>`). Supports `~/`. |
+| `headers` | Extra HTTP headers (e.g. `Authorization`, `x-vercel-protection-bypass`). Supports `${ENV_VAR}`. |
+| `cookies` | List of `{ name, value, url?, domain?, path? }` cookies injected before navigation. Supports `${ENV_VAR}` in `value`. |
 | `fullPage` | Capture the whole page (pairs with the `bleed` layout). |
 | `component` | Shoot a component on its own (see [Components](#components)). A selector, or a list (a trigger and its popover). |
 | `selector` | Capture one element's box, page background included. For a clean component shot use `component`. |
@@ -230,12 +237,16 @@ Frame options (in the shot's `options`): `finish: black | silver` and `statusBar
 
 ```yaml
 motion: { kind: scroll, duration: 5, from: 0, to: "#work", hold: 1 }
+# Or inside a custom scroll container (Lenis, app shell pane):
+motion: { kind: scroll, container: "main", to: "end", duration: 4 }
 ```
 
 On a web source, `scroll` records an eased scroll frame by frame, so there are no dropped frames, and
 composites it into the layout as 2400×1800, 60fps H.264. `to` and `from` take pixels, a selector, or `end`.
+Pass `container: <selector>` for sites or app shells that scroll inside an element instead of `window`.
 For `ios` and `mac` sources, `record: <seconds>` makes a real-time recording. `path:` composites an existing
-video. Keep scrolls short and slow: one section, four to six seconds.
+video. Keep scrolls short and slow: one section, four to six seconds. Add `--web` for a 1600px CRF 26
+`-web.mp4` and `-poster.webp` alongside the master.
 
 For choreographed product motion (cursor, clicks, typing, camera moves, beat-synced loops), use
 `pshot video` and Remotion compositions instead: see [video.md](video.md).

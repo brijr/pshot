@@ -45,8 +45,10 @@ win over the defaults here.
   background is close to the canvas color.
 - Multi-device scenes: different screens on each device.
 - Motion: short and slow, one section, 4–6 seconds.
-- Product videos (cursor, clicks, typing, camera, loops): `pshot video`, Remotion compositions in `remotion/`.
-  Beat grid first, then the `--beats` QA sheet, fix every beat, then the 60fps render. See [`docs/video.md`](docs/video.md).
+- Product videos (cursor, clicks, typing, camera, loops): `pshot video`. Use built-in YAML templates
+  (`before-after`, `showcase`, `devices`) for quick capture-driven videos, or `pshot video init <name>` to create
+  project-local compositions in `./video/<name>/` (importing from `"pshot/video"`). Beat grid first, then the
+  `--beats` QA sheet, fix every beat, then the 60fps render (`--web` for web MP4 + poster). See [`docs/video.md`](docs/video.md).
 - The real app in real states beats its marketing site.
 - Brands: tell the story, not just the logo. `recipes/shape-brand.yaml` is the model, numbered like a brand deck:
   mark → wordmark → family → palette → type → app icon → icon set → sizes → favicon → home screen → in product
@@ -77,7 +79,8 @@ win over the defaults here.
 - Window capture tries ScreenCaptureKit, then `screencapture -l`, then a display crop. If Screen Recording is
   stale (on, but captures fail or come back black), toggle it off and on for the terminal app and restart it.
   macOS may also ask for a periodic "bypass the private window picker" approval.
-- Sites that scroll inside a container (e.g. Lenis) instead of the page: stills work, scroll videos don't yet.
+- Sites that scroll inside a container (e.g. Lenis or an app shell pane): pass `motion: { kind: scroll, container: "<selector>" }`.
+- Logged-in apps or protected preview deploys: use `pshot login <url>` with `auth: ~/.pshot/auth/<host>.json`, or `headers` / `cookies` (with `${ENV_VAR}` expansion so secrets stay out of YAML).
 - Images *inside* a page can be lower resolution than the page; QA can't detect that. Prefer the real app.
 - Native app windows show real recents and project names. Check for personal data before delivering.
 - Running `pshot` deletes finals for shots that are no longer in the recipe.

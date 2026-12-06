@@ -1,7 +1,11 @@
-import type { Page } from "playwright";
+import { chmodSync, existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
+import { chromium, type Page } from "playwright";
 import { getBrowser } from "../browser";
 import { parseSize, resolveScheme } from "../tokens";
 import type { Action, Theme, WebSource } from "../types";
+import { ensureParent, expandEnv, expandHome } from "../util";
 
 /** Common cookie / consent / chat overlays. Recipes add their own via `hide`. */
 const DEFAULT_HIDE = [
@@ -38,16 +42,77 @@ export interface OpenedPage {
   close: () => Promise<void>;
 }
 
-/** Open a page fully prepared for capture (viewport, scheme, overlays hidden, fonts loaded). */
+function resolveAuthPath(auth: string, baseDir?: string): string {
+  const expanded = expandHome(auth);
+  if (isAbsolute(expanded)) return expanded;
+  const local = baseDir ? resolve(baseDir, expanded) : undefined;
+  return local && existsSync(local) ? local : resolve(expanded);
+}
+
+/** Open a headed browser so the user can sign in once, then save Playwright storageState JSON (0600). */
+export async function loginWeb(url: string, outPath?: string): Promise<string> {
+  let host = "session";
+  try {
+    host = new URL(url).hostname.replace(/[^a-z0-9.-]+/gi, "-");
+  } catch {
+    throw new Error(`Invalid URL: ${url}`);
+  }
+  const dest = resolve(expandHome(outPath ?? join(homedir(), ".pshot", "auth", `${host}.json`)));
+  ensureParent(dest);
+  const browser = await chromium.launch({ headless: false });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+  const page = await context.newPage();
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+    console.log(`\nOpened ${url} in Chromium.`);
+    console.log("Sign in in the browser window, then press Enter here to save the session (Ctrl+C to cancel)...");
+    await new Promise<void>((res) => {
+      process.stdin.resume();
+      process.stdin.once("data", () => {
+        process.stdin.pause();
+        res();
+      });
+    });
+    await context.storageState({ path: dest });
+    try {
+      chmodSync(dest, 0o600);
+    } catch {}
+  } finally {
+    await browser.close();
+  }
+  const displayPath = dest.startsWith(homedir()) ? `~${dest.slice(homedir().length)}` : dest;
+  console.log(`\n✓ saved auth session → ${dest}`);
+  console.log(`  Add to shots.yaml:\n    defaults:\n      web:\n        auth: ${displayPath}`);
+  return dest;
+}
+
+/** Open a page fully prepared for capture (viewport, scheme, auth/headers/cookies, overlays hidden, fonts loaded). */
 export async function openWebPage(
   src: WebSource,
   theme: Theme,
   dpr: number,
-  opts: { still: boolean },
+  opts: { still: boolean; baseDir?: string },
 ): Promise<OpenedPage> {
   const [width, height] = parseSize(src.viewport ?? "1440x900");
   const scheme = resolveScheme(src.scheme, theme);
   const browser = await getBrowser();
+
+  let storageState: string | undefined;
+  if (src.auth) {
+    storageState = resolveAuthPath(src.auth, opts.baseDir);
+    if (!existsSync(storageState)) {
+      throw new Error(`Auth file not found: ${storageState}. Create it with \`pshot login ${src.url}\`.`);
+    }
+  }
+
+  let extraHTTPHeaders: Record<string, string> | undefined;
+  if (src.headers) {
+    extraHTTPHeaders = {};
+    for (const [k, v] of Object.entries(src.headers)) {
+      extraHTTPHeaders[k] = expandEnv(String(v), `headers.${k}`);
+    }
+  }
+
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: src.dpr ?? dpr,
@@ -55,7 +120,35 @@ export async function openWebPage(
     reducedMotion: opts.still && !src.animations ? "reduce" : "no-preference",
     isMobile: width < 600,
     hasTouch: width < 600,
+    ...(storageState ? { storageState } : {}),
+    ...(extraHTTPHeaders ? { extraHTTPHeaders } : {}),
   });
+  if (src.cookies?.length) {
+    await context.addCookies(
+      src.cookies.map((c) => {
+        const value = expandEnv(c.value, `cookies.${c.name}`);
+        if (c.domain) {
+          return {
+            name: c.name,
+            value,
+            domain: c.domain,
+            path: c.path ?? "/",
+            ...(c.httpOnly !== undefined ? { httpOnly: c.httpOnly } : {}),
+            ...(c.secure !== undefined ? { secure: c.secure } : {}),
+            ...(c.sameSite ? { sameSite: c.sameSite } : {}),
+          };
+        }
+        return {
+          name: c.name,
+          value,
+          url: c.url ?? src.url,
+          ...(c.httpOnly !== undefined ? { httpOnly: c.httpOnly } : {}),
+          ...(c.secure !== undefined ? { secure: c.secure } : {}),
+          ...(c.sameSite ? { sameSite: c.sameSite } : {}),
+        };
+      }),
+    );
+  }
   if (src.storage) {
     const entries = Object.entries(src.storage).map(([k, v]) => [k, v.replaceAll("{theme}", scheme)]);
     await context.addInitScript((entries) => {
@@ -116,8 +209,8 @@ export async function scrollTo(page: Page, target: number | string) {
   await page.waitForTimeout(400);
 }
 
-export async function captureWeb(src: WebSource, theme: Theme, dpr: number, out: string) {
-  const { page, close } = await openWebPage(src, theme, dpr, { still: true });
+export async function captureWeb(src: WebSource, theme: Theme, dpr: number, out: string, baseDir?: string) {
+  const { page, close } = await openWebPage(src, theme, dpr, { still: true, baseDir });
   try {
     if (src.scrollTo !== undefined) await scrollTo(page, src.scrollTo);
     if (src.hideFixed ?? !!src.fullPage) await hideFixed(page);

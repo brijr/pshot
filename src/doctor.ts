@@ -56,13 +56,22 @@ export async function doctor() {
   const sims = out(["xcrun", "simctl", "list", "devices", "booted"]);
   add(sims !== undefined || "warn", sims !== undefined ? `ios: Simulator available${/Booted/.test(sims) ? " (one booted)" : " (none booted)"}` : "ios: no Simulator (needed for ios sources)", "Install Xcode, then boot a Simulator");
 
-  // Agent skill
-  const skill = join(homedir(), ".claude", "skills", "pshot");
-  let linked = false;
-  try {
-    linked = realpathSync(skill) === realpathSync(join(ROOT, "skills", "pshot"));
-  } catch {}
-  add(linked || "warn", linked ? "agent: Claude Code skill linked" : "agent: Claude Code skill not linked to this checkout", `ln -sfn ${join(ROOT, "skills", "pshot")} ${skill}`);
+  // Agent skills (Claude Code, ~/.agents standard, and Codex when installed)
+  const skillSrc = join(ROOT, "skills", "pshot");
+  const targets: Array<{ name: string; dest: string }> = [
+    { name: "Claude Code skill", dest: join(homedir(), ".claude", "skills", "pshot") },
+    { name: "Agents skill (~/.agents)", dest: join(homedir(), ".agents", "skills", "pshot") },
+  ];
+  if (existsSync(join(homedir(), ".codex"))) {
+    targets.push({ name: "Codex skill", dest: join(homedir(), ".codex", "skills", "pshot") });
+  }
+  for (const t of targets) {
+    let linked = false;
+    try {
+      linked = realpathSync(t.dest) === realpathSync(skillSrc);
+    } catch {}
+    add(linked || "warn", linked ? `agent: ${t.name} linked` : `agent: ${t.name} not linked to this checkout`, `mkdir -p ${join(t.dest, "..")} && ln -sfn ${skillSrc} ${t.dest}`);
+  }
 
   for (const c of checks) {
     const paint = (code: number, ch: string) => (process.stdout.isTTY ? `\x1b[${code}m${ch}\x1b[0m` : ch);

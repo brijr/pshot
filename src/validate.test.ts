@@ -77,6 +77,39 @@ describe("validateRecipe", () => {
     expect(warnings).toEqual(['shot "a" source: `component` and `selector` both set; `component` wins']);
   });
 
+  test("auth, headers, cookies, and motion.container validate cleanly", () => {
+    const ok = validateRecipe(
+      base([
+        {
+          id: "app",
+          source: {
+            type: "web",
+            auth: "~/.pshot/auth/app.json",
+            headers: { "x-bypass": "${BYPASS_TOKEN}" },
+            cookies: [{ name: "session", value: "abc123" }],
+          },
+          layout: "single",
+          motion: { kind: "scroll", container: "#pane", to: "end", duration: 2 },
+        },
+      ]),
+    );
+    expect(ok).toEqual({ errors: [], warnings: [] });
+
+    const bad = validateRecipe(
+      base([
+        {
+          id: "bad",
+          source: { type: "web", auth: "", headers: "nope", cookies: [{ name: "only-name" }] },
+        },
+      ]),
+    );
+    expect(bad.errors).toEqual([
+      'shot "bad" source: `headers` must be a map of header name → value.',
+      'shot "bad" source cookies[0]: needs `name` and `value`.',
+      'shot "bad" source: `auth` must be a path to a Playwright storageState JSON file.',
+    ]);
+  });
+
   test("every recipe in recipes/ is valid", () => {
     const dir = join(import.meta.dir, "..", "recipes");
     for (const f of readdirSync(dir).filter((f) => f.endsWith(".yaml"))) {
