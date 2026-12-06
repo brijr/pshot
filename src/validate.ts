@@ -17,7 +17,7 @@ const MOTION_KINDS = ["scroll", "video"];
 const SHOT_KEYS = ["id", "source", "sources", "layout", "themes", "ratio", "options", "motion"];
 const BASE_KEYS = ["type", "crop", "aspect", "frame", "radius", "background", "window", "pad", "bare", "outline", "rasterWidth", "dark", "light"];
 const SOURCE_KEYS: Record<(typeof SOURCE_TYPES)[number], string[]> = {
-  web: ["url", "viewport", "dpr", "scheme", "fullPage", "selector", "component", "scrollTo", "waitFor", "delay", "hide", "css", "actions", "animations", "storage", "hideFixed"],
+  web: ["url", "viewport", "dpr", "scheme", "fullPage", "selector", "component", "scrollTo", "waitFor", "delay", "hide", "css", "actions", "animations", "storage", "hideFixed", "auth", "headers", "cookies"],
   figma: ["url", "node", "scale", "format"],
   mac: ["app", "title", "size", "activate"],
   ios: ["device", "app", "url", "scheme", "delay"],
@@ -32,7 +32,7 @@ const REQUIRED: Record<(typeof SOURCE_TYPES)[number], string | undefined> = {
   file: "path",
   html: "template",
 };
-const MOTION_KEYS = ["item", "kind", "duration", "to", "from", "hold", "fps", "path", "record"];
+const MOTION_KEYS = ["item", "kind", "duration", "to", "from", "hold", "fps", "path", "record", "container"];
 const RECIPE_KEYS = ["project", "defaults", "shots"];
 const DEFAULT_KEYS = ["themes", "ratio", "layout", "web", "backdrop"];
 
@@ -175,6 +175,22 @@ function checkSource(
     if (s.selector !== undefined) warnings.push(`${where}: \`component\` and \`selector\` both set; \`component\` wins`);
     if (s.frame !== undefined && s.frame !== "none") errors.push(`${where}: a component can't go in a device frame; drop \`frame\`, or capture the page instead.`);
     if (s.fullPage) warnings.push(`${where}: \`fullPage\` does nothing with \`component\``);
+  }
+  if (type === "web" && s.headers !== undefined && !isObj(s.headers)) {
+    errors.push(`${where}: \`headers\` must be a map of header name → value.`);
+  }
+  if (type === "web" && s.cookies !== undefined) {
+    if (!Array.isArray(s.cookies)) errors.push(`${where}: \`cookies\` must be a list of { name, value, … }.`);
+    else {
+      s.cookies.forEach((c, idx) => {
+        if (!isObj(c) || typeof c.name !== "string" || typeof c.value !== "string") {
+          errors.push(`${where} cookies[${idx}]: needs \`name\` and \`value\`.`);
+        }
+      });
+    }
+  }
+  if (type === "web" && s.auth !== undefined && (typeof s.auth !== "string" || !s.auth.trim())) {
+    errors.push(`${where}: \`auth\` must be a path to a Playwright storageState JSON file.`);
   }
   if (s.frame !== undefined && !(String(s.frame) in FRAMES)) errors.push(`${where}: frame "${s.frame}" isn't a frame${hint(s.frame, Object.keys(FRAMES))}`);
   if (s.scheme !== undefined && !SCHEMES.includes(String(s.scheme))) errors.push(`${where}: scheme "${s.scheme}"${hint(s.scheme, SCHEMES)}`);

@@ -25,7 +25,10 @@ The user's own preferences, from memory or instructions, override pshot's defaul
 1. **Scout** the site or app (live URL, or the project's dev server; start it if needed). Pick 4–8 views.
 2. **Recipe**: `pshot init <url>` writes `./shots.yaml`. Edit it, then `pshot check` (validates in a second,
    with "did you mean" hints). Sites with their own theme toggle need `storage: { theme: "{theme}" }`.
-3. **Render**: `pshot`. Iterate with `pshot --shot <id> --reuse`. It prints the finals folder and contact
+   Logged-in apps can use `pshot login <url>` (`auth: ~/.pshot/auth/<host>.json`), `headers` (with `${ENV_VAR}`),
+   or `cookies`. Inner scroll containers use `motion: { kind: scroll, container: "<selector>" }`.
+3. **Render**: `pshot`. Iterate with `pshot --shot <id> --reuse`. Add `--web` for 1600px WebP / web MP4 + poster
+   exports alongside the masters, or `--format webp|jpg`. It prints the finals folder and contact
    sheet as absolute paths; `_report.json` there lists outputs, QA notes and failures. If something
    environmental fails (Chromium, Screen Recording, Simulator, Figma token), run `pshot doctor`.
 4. **Review** `~/Projects/pshot/output/<project>/_contact.png` and full-resolution crops. Fix anything off and
@@ -34,17 +37,19 @@ The user's own preferences, from memory or instructions, override pshot's defaul
 6. **Deliver** only what's approved, where the user wants it. Use `--out <dir>` only when asked.
 
 ```
-pshot [recipe] [--shot a,b] [--theme dark] [--out dir] [--xl] [--reuse] [--no-motion] [--motion-only]
-pshot init [url]   pshot check [recipe]   pshot doctor   pshot windows   pshot sims   pshot contact [project]
+pshot [recipe] [--shot a,b] [--theme dark] [--format png|webp|jpg] [--web] [--poster] [--out dir] [--xl] [--reuse]
+pshot init [url]   pshot check [recipe]   pshot login <url>   pshot doctor   pshot windows   pshot sims   pshot contact
 ```
 
-Don't commit `shots.yaml` or rendered images into a project unless the user asks.
+Don't commit `shots.yaml`, auth files, or rendered images into a project unless the user asks.
 
 ## Product videos (Remotion)
 
 For UI motion (a cursor that clicks and drags, typing, camera moves, beat-synced seamless loops), read
-`~/Projects/pshot/docs/video.md` first. If `pshot video` says video isn't installed, run `pshot setup video`. Compositions live in `~/Projects/pshot/remotion/compositions/`;
-`gui-design-mode` is the reference.
+`~/Projects/pshot/docs/video.md` first. If `pshot video` says video isn't installed, run `pshot setup video`.
+Use built-in YAML templates (`before-after`, `showcase`, `devices`) for fast capture-driven videos, or run
+`pshot video init <name>` in the user's project to create a custom project-local composition in `./video/<name>/`
+(importing from `"pshot/video"`, without touching `~/Projects/pshot/remotion/`). `gui-design-mode` is the bespoke reference.
 
 1. **Gather inputs**: the real app or captures, its design tokens and component CSS, and visual refs.
    Rebuild the UI in React from the tokens (sharp at any zoom); don't animate screenshots.
@@ -62,6 +67,7 @@ containers; text in morphing containers exits before the container moves and ent
 silent by default with a `--sfx` version alongside; camera motion blur on the scene (pass `loop` to `<Stage>` for loops). Iterate live with `pshot studio <id>`.
 
 ```
-pshot video --list   pshot video <id> --grid   pshot video <id> --beats   pshot video <id> [--ratio 16:9,16:10,1:1]
-pshot studio [id]    --backdrop <path|warm-gray|dark|light>   --sfx   --audio <file>   --frames a-b   --no-blur
+pshot video --list   pshot video init [name]   pshot video <id|path> --grid   pshot video <id|path> --beats
+pshot video <id|path|yaml> [--ratio 16:9,16:10,1:1] [--backdrop <path|warm-gray|dark|light>] [--prop k=v] [--sfx] [--web] [--poster]
+pshot studio [id|path]   --audio <file>   --frames a-b   --no-blur
 ```

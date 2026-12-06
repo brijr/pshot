@@ -5,17 +5,21 @@ scroll recordings (`pshot <recipe>`) are unchanged; this is the engine for chore
 a cursor that clicks and drags, a camera that frames each state, text that types, panels that morph.
 
 ```
-pshot video --list                         compositions, beats, length
-pshot video <id> --grid                    print the beat-grid state list
-pshot video <id> --beats                   1-frame-per-beat QA sheet → output/<id>/_beats-16x10.png
-pshot video <id>                           final MP4 → output/<id>/<id>-16x10.mp4
-pshot video videos.yaml                    several compositions / ratios / backdrops
-pshot studio [id]                          Remotion Studio, for live scrubbing
+pshot video --list                         built-in + local ./video/ compositions, beats, length
+pshot video init [name]                    scaffold a project-local composition in ./video/<name>/
+pshot video <id|path> --grid               print the beat-grid state list
+pshot video <id|path> --beats              1-frame-per-beat QA sheet → output/<id>/_beats-16x10.png
+pshot video <id|path>                      final MP4 → output/<id>/<id>-16x10.mp4
+pshot video videos.yaml                    several compositions / ratios / backdrops / props
+pshot studio [id|path]                     Remotion Studio, for live scrubbing
 
   --ratio 16:10        16:9 (1920×1080), 16:10 (1920×1200, X), 1:1 (1440×1440, Dribbble); comma list ok
   --backdrop <x>       a painting (any image path) or a canvas: warm-gray #F5F4F0, dark #0A0A0A, light #FAFAFA
-  --sfx                UI sound effects (clicks, key taps, Enter) on the motion's frames → <id>-<ratio>-sound.mp4
+  --prop key=value     pass template/composition props (repeatable; local image paths are staged automatically)
+  --sfx                UI sound effects (clicks, key taps, Enter) on the motion's exact frames → <id>-<ratio>-sound.mp4
   --audio <file>       optional soundtrack; videos are silent by default (X autoplays muted)
+  --web                also write a lightweight 1600px CRF 26 -web.mp4 and 1600px -poster.webp
+  --poster             also write a 1600px -poster.webp (--poster-frame <n>, default 0)
   --frames 120-240     render a range while iterating
   --no-blur            skip camera motion blur
   --out <dir>          also copy the outputs there
@@ -30,12 +34,45 @@ macOS; Chrome's software path bands large shadow blurs). A `--frames` preview ge
 
 ```yaml
 # videos.yaml
-project: gui-launch
+project: my-launch
 videos:
-  - composition: gui-design-mode
+  - composition: before-after
     ratio: 16:10,1:1
-    backdrop: ~/Projects/pshot/assets/backdrops/national-gallery-of-art.jpg
+    backdrop: warm-gray
+    props:
+      before: ./shots/v1.png
+      after: ./shots/v2.png
+      beforeLabel: Before
+      afterLabel: After
+
+  - composition: showcase
+    ratio: 16:10
+    backdrop: dark
+    props:
+      slides:
+        - { image: ./shots/home.png, focus: [0.05, 0.08, 0.55, 0.55] }
+        - { image: ./shots/editor.png, focus: [0.35, 0.15, 0.58, 0.58] }
+        - { image: ./shots/diff.png, focus: [0.12, 0.30, 0.62, 0.58] }
+
+  - composition: devices
+    ratio: 16:10
+    props:
+      desktop: ./shots/desktop.png
+      mobile: ./shots/mobile.png
+
+  - composition: ./video/my-demo    # project-local composition (created with `pshot video init`)
+    ratio: 16:10
 ```
+
+## Built-in templates
+
+You don't have to write React to render a beat-synced video from existing captures:
+
+- **`before-after`** (8s loop): spring-driven cursor grabs and drags a Before/After divider across two images (`before`, `after`, `beforeLabel`, `afterLabel`, `theme`).
+- **`showcase`** (12s loop): multi-screen camera tour that pushes into normalized `focus: [x, y, w, h]` regions across 2–3 slides (`slides`, `theme`, `cursor`).
+- **`devices`** (8s loop): desktop + mobile paired hero with spring camera push into desktop, glide across to mobile, and return (`desktop`, `mobile`, `theme`).
+
+Any local image path inside `props` or `--prop key=value` is staged automatically into Remotion's public directory.
 
 ## Workflow
 
@@ -97,7 +134,22 @@ videos:
   stays on the beat grid.
 - **Geist** for UI type unless the product's own font is the point.
 
-## Adding a composition
+## Project-local compositions (recommended)
+
+Keep your project's custom videos in **your own repo** so `~/Projects/pshot` stays clean and updatable:
+
+```sh
+cd your-project
+pshot video init my-demo         # writes ./video/my-demo/{beats.ts,index.tsx,tsconfig.json}
+pshot video my-demo --grid       # print the beat grid
+pshot video my-demo --beats      # 1-frame-per-beat QA contact sheet
+pshot studio my-demo             # scrub live in Remotion Studio
+pshot video my-demo --web        # 60fps master + 1600px web MP4 + WebP poster
+```
+
+Local compositions import all primitives (`Stage`, `Camera`, `Cursor`, `track`, `value`, `Sfx`, `useCurrentFrame`, …) directly from `"pshot/video"`, with zero dependencies to install in your project.
+
+## Adding a built-in composition to pshot itself
 
 1. `remotion/compositions/<id>/beats.ts` (the grid), `layout.ts` (geometry), `timeline.ts` (cues, pure),
    `ui.tsx` (components), `index.tsx` (the composition).

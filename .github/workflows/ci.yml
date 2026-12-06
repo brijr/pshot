@@ -12,6 +12,12 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun install --frozen-lockfile
         working-directory: remotion
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bunx playwright install chromium
       - run: bun run typecheck
       - run: bun run test
+      - run: bun site/build.ts
       - run: bash -n install.sh

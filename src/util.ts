@@ -1,5 +1,19 @@
 import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+
+export function expandHome(p: string): string {
+  return p === "~" ? homedir() : p.startsWith("~/") ? join(homedir(), p.slice(2)) : p;
+}
+
+/** Expand `${VAR}` references from `process.env`; throws if a referenced var is unset. */
+export function expandEnv(value: string, label: string): string {
+  return value.replace(/\$\{([A-Z0-9_]+)\}/g, (_, name: string) => {
+    const v = process.env[name];
+    if (v === undefined) throw new Error(`${label} references \${${name}}, which is not set in the environment`);
+    return v;
+  });
+}
 
 export function ensureDir(path: string) {
   mkdirSync(path, { recursive: true });

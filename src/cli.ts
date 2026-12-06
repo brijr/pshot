@@ -7,13 +7,15 @@ import { closeBrowser } from "./browser";
 import { ROOT } from "./capture";
 import { listSims } from "./capture/ios";
 import { listWindows } from "./capture/mac";
+import { loginWeb } from "./capture/web";
 import { contactSheet } from "./deliver/contact";
-import { runShot, type ShotReport } from "./pipeline";
+import { runShot, type ShotReport, type StillFormat } from "./pipeline";
 import type { Recipe, Theme } from "./types";
 import { setup } from "./setup";
 import { doctor } from "./doctor";
+import { expandHome } from "./util";
 import { formatProblems, validateRecipe } from "./validate";
-import { listVideos, printGrid, runVideo, studio } from "./video";
+import { initVideo, listVideos, printGrid, runVideo, studio } from "./video";
 
 const HELP = `pshot: product shots of your work
 
@@ -21,28 +23,36 @@ const HELP = `pshot: product shots of your work
                                  a bare name runs pshot's own recipes/<name>.yaml.
   pshot init [url]               Write a starter ./shots.yaml for this project
   pshot check [recipe]           Validate a recipe without capturing anything
+  pshot login <url> [--out file] Sign in via Chromium and save Playwright auth state
   pshot contact [project]        Rebuild the contact sheet (default: ./shots.yaml's project)
   pshot windows                  List on-screen macOS windows (for mac sources)
   pshot sims                     List iOS simulators
   pshot setup [photos|video]     Install (or add later) product shots, product videos, or both
   pshot doctor                   Check what's installed and how to fix what isn't
 
-Video (Remotion; compositions in remotion/)
-  pshot video --list             List video compositions
-  pshot video <id> --grid        Print the beat-grid state list
-  pshot video <id> --beats       Render the 1-frame-per-beat QA sheet (_beats-<ratio>.png)
-  pshot video <id|videos.yaml>   Render 60fps H.264 (yuv420p, bt709, +faststart)
-  pshot studio [id]              Open Remotion Studio to scrub live
+Video (Remotion; built-in templates + project-local compositions in ./video/)
+  pshot video --list             List built-in and local ./video/ compositions
+  pshot video init [name]        Scaffold a project-local composition in ./video/<name>/
+  pshot video <id|path> --grid   Print the beat-grid state list
+  pshot video <id|path> --beats  Render the 1-frame-per-beat QA sheet (_beats-<ratio>.png)
+  pshot video <id|path|yaml>     Render 60fps H.264 (yuv420p, bt709, +faststart)
+  pshot studio [id|path]         Open Remotion Studio to scrub live
     --ratio 16:10              16:9 (1920×1080), 16:10 (1920×1200), 1:1 (1440×1440); comma list ok
     --backdrop <path|preset>   Painting image, or warm-gray / dark / light
+    --prop key=value           Pass template/composition props (repeatable, stages local images)
     --sfx                      UI sound effects (clicks, keys); writes <id>-<ratio>-sound.mp4
     --audio <file>             Optional soundtrack (videos are silent by default)
+    --web                      Also write 1600px CRF 26 -web.mp4 + -poster.webp
+    --poster                   Also write a 1600px -poster.webp (use --poster-frame <n>, default 0)
     --frames 0-119             Render a frame range only
     --no-blur                  Skip camera motion blur
 
 Options
   --shot a,b         Only these shot ids
   --theme dark       Only one theme
+  --format png       Still output format: png (default), webp, or jpg
+  --web              Also write lightweight 1600px web exports (-web.webp / -web.mp4 + poster)
+  --poster           Also write a 1600px -poster.webp for motion videos
   --backdrop <path>  Canvas background image (supports {theme}, or "none" to disable)
   --out <dir>        Also copy this run's finals into <dir> (e.g. public/work)
   --xl               Render 4800×3600 (captures at 3×)
@@ -156,14 +166,20 @@ async function main() {
       frames: { type: "string" },
       "no-blur": { type: "boolean", default: false },
       sfx: { type: "boolean", default: false },
+      web: { type: "boolean", default: false },
+      poster: { type: "boolean", default: false },
+      "poster-frame": { type: "string" },
+      format: { type: "string" },
+      prop: { type: "string", multiple: true },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
   });
-  let [cmd, arg] = positionals;
+  let [cmd, arg, arg2] = positionals;
   if (values.help) return console.log(HELP);
   if (values.version) return console.log(await version());
   if (values.theme && values.theme !== "dark" && values.theme !== "light") throw new Error(`--theme must be dark or light (got "${values.theme}")`);
+  if (values.format && !["png", "webp", "jpg"].includes(values.format)) throw new Error(`--format must be png, webp, or jpg (got "${values.format}")`);
   if (!cmd) {
     if (!existsSync("shots.yaml")) return console.log(HELP);
     cmd = "shots.yaml";
@@ -171,8 +187,14 @@ async function main() {
 
   if (cmd === "setup") return setup(arg);
   if (cmd === "doctor") return doctor();
+  if (cmd === "login") {
+    if (!arg) throw new Error("Usage: pshot login <url> [--out ~/.pshot/auth/site.json]");
+    await loginWeb(arg, values.out);
+    return;
+  }
 
   if (cmd === "video" || cmd === "studio") {
+    if (cmd === "video" && arg === "init") return initVideo(arg2);
     const opts = {
       ratio: values.ratio,
       backdrop: values.backdrop,
@@ -183,6 +205,10 @@ async function main() {
       blur: !values["no-blur"],
       frames: values.frames,
       sfx: values.sfx,
+      web: values.web,
+      poster: values.poster,
+      posterFrame: values["poster-frame"],
+      props: values.prop,
     };
     if (cmd === "studio") return studio(arg, opts);
     if (values.list || !arg) return listVideos();
@@ -233,7 +259,7 @@ async function main() {
       ? undefined
       : values.backdrop === "none" || values.backdrop === "false"
         ? false
-        : resolve(values.backdrop);
+        : resolve(expandHome(values.backdrop));
 
   const reports: ShotReport[] = [];
   const failures: string[] = [];
@@ -247,6 +273,9 @@ async function main() {
           stills: !values["motion-only"],
           themes: values.theme ? [values.theme as Theme] : undefined,
           backdrop: cliBackdrop,
+          format: values.format as StillFormat | undefined,
+          web: values.web,
+          poster: values.poster,
         })),
       );
     } catch (e) {
@@ -260,7 +289,7 @@ async function main() {
   const ids = new Set(recipe.shots.map((s) => s.id));
   if (existsSync(outDir)) {
     for (const f of readdirSync(outDir)) {
-      const m = f.match(/^(.+)-(dark|light)(@xl)?\.(png|mp4)$/);
+      const m = f.match(/^(.+)-(dark|light)(@xl)?(-web|-poster)?\.(png|webp|jpg|mp4)$/);
       if (m && !ids.has(m[1]!)) {
         rmSync(join(outDir, f));
         console.log(`  − removed stale ${f}`);

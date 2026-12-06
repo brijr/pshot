@@ -1,5 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
+import sharp from "sharp";
 import { capture, captureVariant, resolvePath, ROOT } from "./capture";
 import { recordIos } from "./capture/ios";
 import { recordMac } from "./capture/mac";
@@ -10,6 +11,9 @@ import { composite, recordScroll } from "./motion";
 import { BASE_WIDTH, parseRatio, SCALE } from "./tokens";
 import type { Asset, Backdrop, BackdropValue, Recipe, ResolvedBackdrop, Shot, Source, Theme } from "./types";
 import { ensureDir, ensureParent, log } from "./util";
+import { encodeWebVideo, extractPoster } from "./video";
+
+export type StillFormat = "png" | "webp" | "jpg";
 
 export interface RunOpts {
   xl: boolean;
@@ -19,6 +23,12 @@ export interface RunOpts {
   themes?: Theme[];
   /** CLI backdrop override (absolute path or path with `{theme}`, or `false` to disable recipe backdrops). */
   backdrop?: false | string;
+  /** Output format for still shots (default png). */
+  format?: StillFormat;
+  /** Also emit lightweight web-ready exports (1600px .webp for stills, 1600px CRF 26 .mp4 + poster for video). */
+  web?: boolean;
+  /** Also emit a 1600px .webp poster frame for motion videos. */
+  poster?: boolean;
 }
 
 function resolveBackdrop(
@@ -114,8 +124,9 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
 
     // Motion shots are video-only unless `options.still: true`.
     if (o.stills && (!shot.motion || shot.options?.still || !o.motion)) {
-      const out = join(outDir, `${shot.id}-${theme}${o.xl ? "@xl" : ""}.png`);
-      let res = await render({ layout, theme, W, H, scale, frameOpts, canvas, backdrop }, out);
+      const stem = join(outDir, `${shot.id}-${theme}${o.xl ? "@xl" : ""}`);
+      const pngOut = `${stem}.png`;
+      let res = await render({ layout, theme, W, H, scale, frameOpts, canvas, backdrop }, pngOut);
 
       // Auto-DPR: re-capture upscaled web sources at the density the layout needs. Repeats, since a
       // reused raw capture's density isn't known up front; the second pass is exact.
@@ -134,11 +145,28 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
           assets[n.item] = { ...fresh, source: sources[n.item]! };
         }
         Object.assign(layout, LAYOUTS[layoutKind](assets, W, H, shot.options ?? {}));
-        res = await render({ layout, theme, W, H, scale, frameOpts, canvas, backdrop }, out);
+        res = await render({ layout, theme, W, H, scale, frameOpts, canvas, backdrop }, pngOut);
       }
-      report.outputs.push(out);
+      const fmt = o.format ?? "png";
+      let primaryOut = pngOut;
+      if (fmt === "webp") {
+        primaryOut = `${stem}.webp`;
+        await sharp(pngOut).webp({ quality: 88 }).toFile(primaryOut);
+        rmSync(pngOut, { force: true });
+      } else if (fmt === "jpg") {
+        primaryOut = `${stem}.jpg`;
+        await sharp(pngOut).jpeg({ quality: 92, mozjpeg: true }).toFile(primaryOut);
+        rmSync(pngOut, { force: true });
+      }
+      report.outputs.push(primaryOut);
+      if (o.web) {
+        const webOut = `${stem}-web.webp`;
+        await sharp(primaryOut).resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 86 }).toFile(webOut);
+        report.outputs.push(webOut);
+        log(`✓ ${basename(webOut)}`);
+      }
       report.qa.push(...res.qa);
-      log(`✓ ${basename(out)}`);
+      log(`✓ ${basename(primaryOut)}`);
       for (const n of res.qa) log(`${n.level === "warn" ? "⚠" : "·"} item ${n.item}: ${n.msg}`);
     }
 
@@ -153,7 +181,7 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
         const p = resolvePath(m.path, recipe.dir);
         await Bun.write(video, Bun.file(p));
       } else if (!(o.reuse && existsSync(video))) {
-        if (src.type === "web") await recordScroll(src, theme, (src as any).dpr ?? Math.max(2, dprs[idx]!), m, video);
+        if (src.type === "web") await recordScroll(src, theme, (src as any).dpr ?? Math.max(2, dprs[idx]!), m, video, recipe.dir);
         else if (src.type === "ios") await recordIos(src, theme, m.record ?? 6, video);
         else if (src.type === "mac") await recordMac(src, m.record ?? 6, video);
         else throw new Error(`Shot "${shot.id}": motion needs a web/ios/mac source or motion.path`);
@@ -168,6 +196,18 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
       await composite({ plate, top, video, screen: screens[idx]!, renderScale: ms, out, fps: m.fps });
       report.outputs.push(out);
       log(`✓ ${basename(out)}`);
+      if (o.web) {
+        const webOut = join(outDir, `${shot.id}-${theme}-web.mp4`);
+        await encodeWebVideo(out, webOut, false);
+        report.outputs.push(webOut);
+        log(`✓ ${basename(webOut)}`);
+      }
+      if (o.poster || o.web) {
+        const posterOut = join(outDir, `${shot.id}-${theme}-poster.webp`);
+        await extractPoster(out, posterOut, 0, m.fps ?? 60);
+        report.outputs.push(posterOut);
+        log(`✓ ${basename(posterOut)}`);
+      }
     }
     reports.push(report);
   }

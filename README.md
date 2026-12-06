@@ -26,7 +26,8 @@ curl -fsSL https://pshot.dev/install | bash -s -- --all      # both (the default
 ```
 
 This installs Bun and ffmpeg if needed, clones pshot to `~/Projects/pshot` (set `PSHOT_DIR` to change
-that), links the global `pshot` command, and installs the Claude Code skill. Photos adds Chromium and
+that), links the global `pshot` command, and installs the agent skill (Claude Code, `~/.agents`, and Codex
+when present). Photos adds Chromium and
 Apple's product bezels from Apple's Design Resources; downloading the bezels accepts Apple's bezel license
 (set `PSHOT_SKIP_BEZELS=1` to skip it and use CSS frames instead). Video adds Remotion and its headless
 Chrome. Add the other half any time with `pshot setup photos` or `pshot setup video`. `pshot doctor`
@@ -50,10 +51,11 @@ shows you a contact sheet before delivering anything.
 ```sh
 cd your-project
 pshot init https://your-site.com   # writes ./shots.yaml
+pshot login https://your-site.com  # optional: sign in once for authenticated pages
 pshot check                        # validates it (typos get a "did you mean")
 pshot                              # renders every shot, dark + light
 pshot --shot home --reuse          # iterate on one shot without recapturing
-pshot --out public/work            # also copy the finals into this project
+pshot --web --out public/work      # also emit 1600px web exports and copy into this project
 ```
 
 Finals and a contact sheet are written to pshot's own folder, `~/Projects/pshot/output/<project>/`.
@@ -122,17 +124,20 @@ seamless loops on a beat grid), pshot renders [Remotion](https://www.remotion.de
 [![A pshot product video: Gui's Design mode. The cursor picks a button, types a note, and the agent edits the code live, then shows Before and After.](site/assets/gui-design-mode.webp)](https://pshot.dev/gui-design-mode.mp4)
 
 ```sh
-pshot video --list                     # compositions
-pshot video <id> --grid                # the beat-grid state list
-pshot video <id> --beats               # one still per beat, to check every state first
-pshot video <id> --ratio 16:10,1:1     # 60fps H.264 for X and Dribbble
-pshot video <id> --sfx                 # with UI sound effects (silent by default)
-pshot studio <id>                      # scrub it live in Remotion Studio
+pshot video --list                     # built-in templates + local ./video/ compositions
+pshot video init my-demo               # scaffold a project-local composition in ./video/my-demo/
+pshot video <id|path> --grid           # the beat-grid state list
+pshot video <id|path> --beats          # one still per beat, to check every state first
+pshot video <id|path> --ratio 16:10,1:1 --web   # 60fps H.264 + lightweight web MP4 & poster
+pshot video before-after --prop before=a.png --prop after=b.png  # built-in YAML/CLI templates
+pshot video <id|path> --sfx            # with UI sound effects (silent by default)
+pshot studio [id|path]                 # scrub it live in Remotion Studio
 ```
 
 Backdrops are a painting (`--backdrop path/to/image.jpg`) or a studio canvas (`warm-gray`, `dark`,
-`light`). Compositions are React, built from reusable motion primitives (springs, cursor, camera, loops).
-How to write one is in [docs/video.md](docs/video.md).
+`light`). Use built-in templates (`before-after`, `showcase`, `devices`) with your existing captures, or
+scaffold a project-local React composition (`pshot video init`) built from pshot's motion primitives
+(`"pshot/video"`). How to write one is in [docs/video.md](docs/video.md).
 
 ## Contributing
 

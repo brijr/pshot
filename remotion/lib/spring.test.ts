@@ -1,12 +1,16 @@
 import { describe, expect, test } from "bun:test";
+import * as beforeAfter from "../compositions/before-after/timeline";
+import * as devices from "../compositions/devices/timeline";
+import { grid as guiGrid } from "../compositions/gui-design-mode/beats";
 import { cameraScript, cursorScript, tracks } from "../compositions/gui-design-mode/timeline";
+import * as showcase from "../compositions/showcase/timeline";
 import { durationInFrames } from "./beats";
 import { cameraAt } from "./camera";
 import { cursorAt } from "./cursor";
-import { grid } from "../compositions/gui-design-mode/beats";
 import { springProgress, track, value, velocity } from "./spring";
 
-const L = durationInFrames(grid);
+const L = durationInFrames(guiGrid);
+const VP = { width: 1920, height: 1200 };
 
 describe("closed-form spring", () => {
   test("starts at 0, settles at 1, overshoot stays tiny", () => {
@@ -38,12 +42,41 @@ describe("gui-design-mode loops seamlessly", () => {
   });
 
   test("cursor and camera: frame L === frame 0", () => {
-    const vp = { width: 1920, height: 1200 };
     const a = cursorAt(0, cursorScript);
     const b = cursorAt(L, cursorScript);
     for (const k of ["x", "y", "vx", "vy", "scale"] as const) expect(b[k]).toBeCloseTo(a[k], 6);
-    const c0 = cameraAt(0, cameraScript, vp);
-    const c1 = cameraAt(L, cameraScript, vp);
+    const c0 = cameraAt(0, cameraScript, VP);
+    const c1 = cameraAt(L, cameraScript, VP);
+    for (const k of ["cx", "cy", "scale"] as const) expect(c1[k]).toBeCloseTo(c0[k], 6);
+  });
+});
+
+describe("built-in templates loop seamlessly", () => {
+  test("before-after: split, cursor, and camera loop cleanly", () => {
+    expect(value(beforeAfter.splitTrack, beforeAfter.L)).toBeCloseTo(value(beforeAfter.splitTrack, 0), 6);
+    expect(velocity(beforeAfter.splitTrack, beforeAfter.L)).toBeCloseTo(velocity(beforeAfter.splitTrack, 0), 6);
+    const a = cursorAt(0, beforeAfter.cursorScript);
+    const b = cursorAt(beforeAfter.L, beforeAfter.cursorScript);
+    for (const k of ["x", "y", "vx", "vy", "scale"] as const) expect(b[k]).toBeCloseTo(a[k], 6);
+    const c0 = cameraAt(0, beforeAfter.cameraScript, VP);
+    const c1 = cameraAt(beforeAfter.L, beforeAfter.cameraScript, VP);
+    for (const k of ["cx", "cy", "scale"] as const) expect(c1[k]).toBeCloseTo(c0[k], 6);
+  });
+
+  test("showcase: slide track, cursor, and camera loop cleanly", () => {
+    expect(value(showcase.slideTrack, showcase.L)).toBeCloseTo(value(showcase.slideTrack, 0), 6);
+    expect(velocity(showcase.slideTrack, showcase.L)).toBeCloseTo(velocity(showcase.slideTrack, 0), 6);
+    const a = cursorAt(0, showcase.defaultCursorScript);
+    const b = cursorAt(showcase.L, showcase.defaultCursorScript);
+    for (const k of ["x", "y", "vx", "vy", "scale"] as const) expect(b[k]).toBeCloseTo(a[k], 6);
+    const c0 = cameraAt(0, showcase.defaultCameraScript, VP);
+    const c1 = cameraAt(showcase.L, showcase.defaultCameraScript, VP);
+    for (const k of ["cx", "cy", "scale"] as const) expect(c1[k]).toBeCloseTo(c0[k], 6);
+  });
+
+  test("devices: camera loops cleanly", () => {
+    const c0 = cameraAt(0, devices.cameraScript, VP);
+    const c1 = cameraAt(devices.L, devices.cameraScript, VP);
     for (const k of ["cx", "cy", "scale"] as const) expect(c1[k]).toBeCloseTo(c0[k], 6);
   });
 });
