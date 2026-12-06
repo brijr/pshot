@@ -119,6 +119,8 @@ Every option is in [docs/recipes.md](docs/recipes.md).
 For motion beyond a scroll (a cursor that clicks and drags, typing, a camera that frames each state,
 seamless loops on a beat grid), pshot renders [Remotion](https://www.remotion.dev) compositions:
 
+[![A pshot product video: Gui's Design mode. The cursor picks a button, types a note, and the agent edits the code live, then shows Before and After.](site/assets/gui-design-mode.webp)](https://pshot.dev/gui-design-mode.mp4)
+
 ```sh
 pshot video --list                     # compositions
 pshot video <id> --grid                # the beat-grid state list
@@ -152,5 +154,6 @@ Product videos use [Remotion](https://www.remotion.dev), which has its own licen
 small companies, and non-profits; larger companies need a [Remotion company license](https://www.remotion.dev/license).
 Photos don't use Remotion.
 
-The example video's backdrop is *Lake George* from The Met's Open Access collection (public domain). Geist
-and Geist Mono are bundled under the SIL Open Font License.
+The example video's backdrop is a painting from the [National Gallery of Art on Unsplash](https://unsplash.com/photos/8t9BPs8082I).
+The bundled example backdrop, *Lake George*, is from The Met's Open Access collection (public domain).
+Geist and Geist Mono are bundled under the SIL Open Font License.

@@ -20,7 +20,12 @@ const body = Bun.markdown.html(
     .replaceAll("site/assets/", "/")
     // Repo-relative doc links go to GitHub.
     .replaceAll("](docs/", "](https://github.com/brijr/pshot/blob/main/docs/"),
-);
+)
+  // On GitHub a video is a poster image linking to the mp4; here it plays inline, muted and looping.
+  .replace(
+    /<a href="https:\/\/pshot\.dev(\/[\w-]+\.mp4)"><img src="([^"]+)" alt="([^"]*)" \/><\/a>/g,
+    '<video src="$1" poster="$2" aria-label="$3" autoplay muted loop playsinline preload="auto"></video>',
+  );
 
 const html = `<!doctype html>
 <html lang="en">
@@ -57,13 +62,13 @@ const html = `<!doctype html>
   code { font: inherit; background: var(--code); padding: .1em .35em; border-radius: 3px; }
   pre { background: var(--code); padding: 14px 16px; border-radius: 4px; overflow-x: auto; margin: 0 0 1.4em; line-height: 1.6; }
   pre code { background: none; padding: 0; }
-  p:has(> a > img) { margin: 2.6em -12ch 3em; }
-  p img { display: block; width: 100%; height: auto; border-radius: 4px; outline: 1px solid var(--line); }
+  p:has(> a > img), p:has(> video) { margin: 2.6em -12ch 3em; }
+  p img, p video { display: block; width: 100%; height: auto; border-radius: 4px; outline: 1px solid var(--line); }
   blockquote { margin: 0 0 1.2em; padding-left: 2ch; border-left: 1px solid var(--line); color: var(--dim); }
   blockquote p { margin: 0; }
   table { border-collapse: collapse; margin: 0 0 1.4em; }
   footer { margin-top: 5em; color: var(--dim); }
-  @media (max-width: 1100px) { p:has(> a > img) { margin-left: 0; margin-right: 0; } }
+  @media (max-width: 1100px) { p:has(> a > img), p:has(> video) { margin-left: 0; margin-right: 0; } }
 </style>
 </head>
 <body>
