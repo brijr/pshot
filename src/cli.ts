@@ -10,6 +10,7 @@ import { listWindows } from "./capture/mac";
 import { contactSheet } from "./deliver/contact";
 import { runShot, type ShotReport } from "./pipeline";
 import type { Recipe, Theme } from "./types";
+import { setup } from "./setup";
 import { listVideos, printGrid, runVideo, studio } from "./video";
 
 const HELP = `pshot: product shots of your work
@@ -20,6 +21,7 @@ const HELP = `pshot: product shots of your work
   pshot contact <project>        Rebuild the contact sheet
   pshot windows                  List on-screen macOS windows (for mac sources)
   pshot sims                     List iOS simulators
+  pshot setup [photos|video]     Install (or add later) product shots, product videos, or both
 
 Video (Remotion; compositions in remotion/)
   pshot video --list             List video compositions
@@ -118,6 +120,8 @@ async function main() {
     if (!existsSync("shots.yaml")) return console.log(HELP);
     cmd = "shots.yaml";
   }
+
+  if (cmd === "setup") return setup(arg);
 
   if (cmd === "video" || cmd === "studio") {
     const opts = {

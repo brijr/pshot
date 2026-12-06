@@ -54,7 +54,8 @@ win over the defaults here.
 
 - Bun + TypeScript. `bun run typecheck`. Entry point `src/cli.ts`; capture in `src/capture/`, layout and frames in
   `src/compose/`, scroll video in `src/motion/`, contact sheets in `src/deliver/`. Remotion compositions and
-  motion primitives in `remotion/` (`bun test remotion` checks loop seams), their CLI in `src/video/`.
+  motion primitives in `remotion/` (its own package: `bun install --cwd remotion`, needed for typecheck;
+  `bun test remotion` checks loop seams), their CLI in `src/video/`. `pshot setup photos|video` installs either half.
 - Apple bezels live in `assets/bezels/` (gitignored, downloaded by `scripts/setup-bezels.ts`, measured by
   `scripts/measure-bezels.ts`). Never commit them; Apple's terms don't allow redistribution.
 - The site (pshot.dev) is built from `README.md` by `site/build.ts` and deployed with `bunx wrangler deploy` from

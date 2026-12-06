@@ -38,7 +38,7 @@ Don't commit `shots.yaml` or rendered images into a project unless the user asks
 ## Product videos (Remotion)
 
 For UI motion (a cursor that clicks and drags, typing, camera moves, beat-synced seamless loops), read
-`~/Projects/pshot/docs/video.md` first. Compositions live in `~/Projects/pshot/remotion/compositions/`;
+`~/Projects/pshot/docs/video.md` first. If `pshot video` says video isn't installed, run `pshot setup video`. Compositions live in `~/Projects/pshot/remotion/compositions/`;
 `gui-design-mode` is the reference.
 
 1. **Gather inputs**: the real app or captures, its design tokens and component CSS, and visual refs.

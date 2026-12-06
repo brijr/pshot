@@ -1,0 +1,20 @@
+{
+  "name": "pshot-video",
+  "private": true,
+  "type": "module",
+  "description": "pshot's video half: Remotion compositions. Installed by `pshot setup video` (bun install --cwd remotion).",
+  "dependencies": {
+    "@remotion/bundler": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "@remotion/fonts": "4.0.548",
+    "@remotion/motion-blur": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
+  }
+}

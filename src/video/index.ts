@@ -7,6 +7,7 @@ import { durationInFrames, framesPerBeat, sampleFrame, type BeatGrid } from "../
 import { CANVASES, DEFAULT_PROPS, isRatio, RATIOS, type Ratio, ratioSlug, type VideoProps } from "../../remotion/lib/presets";
 import { VIDEOS } from "../../remotion/registry";
 import { ROOT } from "../capture";
+import { hasVideo, notInstalled } from "../setup";
 import { cleanEnv, log, run } from "../util";
 
 /**
@@ -117,7 +118,7 @@ function stageAudio(a: string | undefined): string | null {
 let bundled: Promise<string> | null = null;
 async function serveUrl() {
   bundled ??= (async () => {
-    const { bundle } = await import("@remotion/bundler");
+    const { bundle } = await import("../../remotion/render");
     mkdirSync(PUBLIC, { recursive: true });
     log("bundle remotion/");
     return bundle({ entryPoint: ENTRY, publicDir: PUBLIC, outDir: join(ROOT, ".cache", "video-bundle") });
@@ -126,8 +127,9 @@ async function serveUrl() {
 }
 
 export async function runVideo(arg: string | undefined, o: VideoOptions) {
+  if (!hasVideo()) throw notInstalled("video");
   if (!arg) throw new Error("Usage: pshot video <composition|videos.yaml> [--beats] [--ratio 16:10] [--backdrop <path|warm-gray|dark>]");
-  const { openBrowser, renderMedia, renderStill, selectComposition } = await import("@remotion/renderer");
+  const { openBrowser, renderMedia, renderStill, selectComposition } = await import("../../remotion/render");
   const outputs: string[] = [];
   for (const job of await jobs(arg, o)) {
     const grid = gridOf(job.id);
@@ -252,12 +254,13 @@ async function beatSheet(id: string, grid: BeatGrid, ratio: Ratio, offset: numbe
 
 /** Remotion Studio on pshot's compositions, for live scrubbing. */
 export async function studio(arg: string | undefined, o: VideoOptions) {
+  if (!hasVideo()) throw notInstalled("video");
   const props: Partial<VideoProps> = { ratio: parseRatios(o.ratio)[0], backdrop: await stageBackdrop(o.backdrop), audio: stageAudio(o.audio), sfx: Boolean(o.sfx) };
   const propsFile = join(ROOT, ".cache", "studio-props.json");
   await Bun.write(propsFile, JSON.stringify(props));
   if (arg) printGrid(arg);
   const proc = Bun.spawn(
-    [join(ROOT, "node_modules", ".bin", "remotion"), "studio", ENTRY, "--public-dir", PUBLIC, "--props", propsFile, "--gl", chromiumOptions.gl],
+    [join(ROOT, "remotion", "node_modules", ".bin", "remotion"), "studio", ENTRY, "--public-dir", PUBLIC, "--props", propsFile, "--gl", chromiumOptions.gl],
     { cwd: ROOT, stdio: ["inherit", "inherit", "inherit"], env: cleanEnv() },
   );
   await proc.exited;

@@ -2,14 +2,19 @@
 # pshot installer: clone (or update) pshot, install its toolchain, link the `pshot` command,
 # and install the Claude Code skill. Safe to re-run; it updates in place.
 #
-# Install:
+# Install (asks what you want: photos, video, or both):
 #   curl -fsSL https://pshot.dev/install | bash
+# Or choose up front (no prompt; for agents and scripts):
+#   curl -fsSL https://pshot.dev/install | bash -s -- --photos   # product shots only
+#   curl -fsSL https://pshot.dev/install | bash -s -- --video    # product videos only (Remotion)
+#   curl -fsSL https://pshot.dev/install | bash -s -- --all      # both (the default)
 # Or straight from GitHub:
 #   curl -fsSL https://raw.githubusercontent.com/brijr/pshot/main/install.sh | bash
 # Or via your gh login:
 #   gh api repos/brijr/pshot/contents/install.sh -H "Accept: application/vnd.github.raw" | bash
 #
 # Options (env vars):
+#   PSHOT_INSTALL=photos|video|all   same as the flags above
 #   PSHOT_DIR=~/Projects/pshot   where to install
 #   PSHOT_SKIP_BEZELS=1          skip downloading Apple's device bezels (CSS frames are used instead)
 #   PSHOT_SKIP_LINK=1            don't link the global `pshot` command or the skill
@@ -21,6 +26,28 @@ DIR="${PSHOT_DIR:-$HOME/Projects/pshot}"
 say() { printf '\033[1m▸ %s\033[0m\n' "$*"; }
 warn() { printf '\033[33m! %s\033[0m\n' "$*"; }
 die() { printf '\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
+
+# What to install: --photos / --video / --all, PSHOT_INSTALL, or ask (both if there's no terminal to ask on).
+PARTS="${PSHOT_INSTALL:-}"
+for arg in "$@"; do
+  case "$arg" in
+    --photos) PARTS=photos ;;
+    --video) PARTS=video ;;
+    --all|--both) PARTS=all ;;
+    *) die "Unknown option: $arg (use --photos, --video, or --all)" ;;
+  esac
+done
+if [ -z "$PARTS" ] && [ -r /dev/tty ] && [ -t 1 ]; then
+  printf '\n\033[1mWhat do you want to install?\033[0m\n'
+  printf '  1) Photos and video (default)\n'
+  printf '  2) Photos: product shots of sites, Figma, Mac and iOS apps\n'
+  printf '  3) Video: product videos (Remotion: cursor, camera, beat-synced loops)\n'
+  printf 'Choose [1]: '
+  read -r choice < /dev/tty || choice=""
+  case "$choice" in 2) PARTS=photos ;; 3) PARTS=video ;; *) PARTS=all ;; esac
+fi
+PARTS="${PARTS:-all}"
+case "$PARTS" in photos|video|all) ;; *) die "PSHOT_INSTALL must be photos, video, or all" ;; esac
 
 [ "$(uname -s)" = "Darwin" ] || warn "pshot is built for macOS; web capture works elsewhere, but Mac/iOS capture won't."
 command -v git >/dev/null || die "git is required (xcode-select --install)"
@@ -61,17 +88,10 @@ cd "$DIR"
 say "Installing dependencies"
 bun install --frozen-lockfile 2>/dev/null || bun install
 
-say "Installing Chromium for capture"
-bunx playwright install chromium
-
-if [ -z "${PSHOT_SKIP_BEZELS:-}" ]; then
-  if [ -f assets/bezels/bezels.json ]; then
-    say "Apple bezels already installed"
-  else
-    say "Downloading Apple product bezels (accepts Apple's bezel license; ~230 MB)"
-    bun scripts/setup-bezels.ts || warn "Bezel setup failed; CSS frames will be used. Retry: bun scripts/setup-bezels.ts"
-  fi
-fi
+# Photos: Playwright's Chromium + Apple bezels. Video: the Remotion packages (their own package in
+# remotion/, so a photos-only install skips ~250 MB) + Remotion's headless Chrome.
+say "Setting up $PARTS"
+bun src/cli.ts setup "$PARTS"
 
 if [ -z "${PSHOT_SKIP_LINK:-}" ]; then
   say "Linking the pshot command"
@@ -86,12 +106,19 @@ fi
 [ -f .env ] || cp .env.example .env
 
 echo
-say "pshot is installed in $DIR"
+say "pshot ($PARTS) is installed in $DIR"
 if command -v pshot >/dev/null; then
   echo "  pshot --help          see commands"
 else
   echo "  Add ~/.bun/bin to your PATH, then: pshot --help"
 fi
-echo "  pshot init <url>      start a recipe in any project"
-echo "  Optional: add FIGMA_TOKEN to $DIR/.env for Figma exports."
-echo "  Mac app capture needs Screen Recording for your terminal (System Settings → Privacy & Security)."
+if [ "$PARTS" != video ]; then
+  echo "  pshot init <url>      start a recipe in any project"
+  echo "  Optional: add FIGMA_TOKEN to $DIR/.env for Figma exports."
+  echo "  Mac app capture needs Screen Recording for your terminal (System Settings → Privacy & Security)."
+fi
+if [ "$PARTS" != photos ]; then
+  echo "  pshot video --list    product video compositions (docs/video.md)"
+fi
+if [ "$PARTS" = photos ]; then echo "  Add video later:      pshot setup video"; fi
+if [ "$PARTS" = video ]; then echo "  Add photos later:     pshot setup photos"; fi

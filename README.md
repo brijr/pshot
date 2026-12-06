@@ -5,7 +5,7 @@ Product shots of your work, made by your AI agent. [pshot.dev](https://pshot.dev
 [![A pshot contact sheet: product shots of websites and apps in dark and light, unframed, close-up, and on Apple devices.](site/assets/contact-sheet.webp)](site/assets/contact-sheet.png)
 
 pshot captures websites, local dev servers, Figma frames, and Mac/iOS apps, then composes them into
-high-resolution product shots and short scroll videos. It's opinionated on purpose: near-black and
+high-resolution product shots, short scroll videos, and choreographed product videos. It's opinionated on purpose: near-black and
 off-white canvases, 4:3 at 3200×2400, every shot in both dark and light, minimal framing or real Apple
 device frames, and never an upscaled pixel. It's built to be driven by an AI agent (it ships a Claude Code
 skill), and works just as well by hand.
@@ -16,10 +16,21 @@ skill), and works just as well by hand.
 curl -fsSL https://pshot.dev/install | bash
 ```
 
+It asks what you want: **photos** (product shots), **video** (product videos), or both. To choose up
+front, for an agent or a script:
+
+```sh
+curl -fsSL https://pshot.dev/install | bash -s -- --photos   # product shots only
+curl -fsSL https://pshot.dev/install | bash -s -- --video    # product videos only
+curl -fsSL https://pshot.dev/install | bash -s -- --all      # both (the default)
+```
+
 This installs Bun and ffmpeg if needed, clones pshot to `~/Projects/pshot` (set `PSHOT_DIR` to change
-that), installs Chromium, downloads Apple's product bezels from Apple's Design Resources, links the global
-`pshot` command, and installs the Claude Code skill. Downloading the bezels accepts Apple's bezel license;
-set `PSHOT_SKIP_BEZELS=1` to skip it and use CSS frames instead. Re-run the same command to update.
+that), links the global `pshot` command, and installs the Claude Code skill. Photos adds Chromium and
+Apple's product bezels from Apple's Design Resources; downloading the bezels accepts Apple's bezel license
+(set `PSHOT_SKIP_BEZELS=1` to skip it and use CSS frames instead). Video adds Remotion and its headless
+Chrome. Add the other half any time with `pshot setup photos` or `pshot setup video`. Re-run the install
+command to update.
 
 **Requirements.** macOS. Websites and Figma work out of the box. Mac app capture needs Screen Recording
 permission for your terminal and the Xcode Command Line Tools (`xcode-select --install`). iOS capture needs
@@ -98,7 +109,29 @@ density each layout needs, and QA flags anything that would be soft or cropped.
 
 Every option is in [docs/recipes.md](docs/recipes.md).
 
+## Product videos
+
+For motion beyond a scroll (a cursor that clicks and drags, typing, a camera that frames each state,
+seamless loops on a beat grid), pshot renders [Remotion](https://www.remotion.dev) compositions:
+
+```sh
+pshot video --list                     # compositions
+pshot video <id> --grid                # the beat-grid state list
+pshot video <id> --beats               # one still per beat, to check every state first
+pshot video <id> --ratio 16:10,1:1     # 60fps H.264 for X and Dribbble
+pshot video <id> --sfx                 # with UI sound effects (silent by default)
+pshot studio <id>                      # scrub it live in Remotion Studio
+```
+
+Backdrops are a painting (`--backdrop path/to/image.jpg`) or a studio canvas (`warm-gray`, `dark`,
+`light`). Compositions are React, built from reusable motion primitives (springs, cursor, camera, loops).
+How to write one is in [docs/video.md](docs/video.md).
+
 ## License
 
 MIT. Apple's product bezels are not included in this repository. They are downloaded from Apple and are
 subject to Apple's terms.
+
+Product videos use [Remotion](https://www.remotion.dev), which has its own license: free for individuals,
+small companies, and non-profits; larger companies need a [Remotion company license](https://www.remotion.dev/license).
+Photos don't use Remotion.

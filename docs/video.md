@@ -21,6 +21,10 @@ pshot studio [id]                          Remotion Studio, for live scrubbing
   --out <dir>          also copy the outputs there
 ```
 
+Video is the optional half of pshot: `pshot setup video` (or `install.sh --video`) installs the Remotion
+packages into `remotion/node_modules` and Remotion's headless Chrome. Remotion has its own license (free
+for individuals and small companies; larger companies need a company license: remotion.dev/license).
+
 Finals are H.264, yuv420p, bt709, CRF 14, `+faststart`, rendered from PNG frames on the GPU (ANGLE on
 macOS; Chrome's software path bands large shadow blurs). A `--frames` preview gets its own filename.
 

@@ -7,22 +7,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@remotion/bundler": "4.0.548",
-    "@remotion/cli": "4.0.548",
-    "@remotion/fonts": "4.0.548",
-    "@remotion/motion-blur": "4.0.548",
-    "@remotion/renderer": "4.0.548",
     "playwright": "^1.64.0",
-    "react": "19.2.0",
-    "react-dom": "19.2.0",
-    "remotion": "4.0.548",
     "sharp": "^0.35.5",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
     "typescript": "^7.0.2"
   },
   "bin": {
