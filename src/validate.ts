@@ -12,7 +12,7 @@ const SOURCE_TYPES = ["web", "figma", "mac", "ios", "file", "html"] as const;
 const SCHEMES = ["dark", "light", "match", "cross"];
 const THEMES = ["dark", "light"];
 const EDGES = ["bottom", "top", "left", "right", "corner", "all", "top-left", "top-right", "bottom-left", "bottom-right"];
-const MOTION_KINDS = ["scroll", "video"];
+const MOTION_KINDS = ["scroll", "record", "video"];
 
 const SHOT_KEYS = ["id", "source", "sources", "layout", "themes", "ratio", "options", "motion"];
 const BASE_KEYS = ["type", "crop", "aspect", "frame", "radius", "background", "window", "pad", "bare", "outline", "rasterWidth", "dark", "light"];
@@ -32,7 +32,7 @@ const REQUIRED: Record<(typeof SOURCE_TYPES)[number], string | undefined> = {
   file: "path",
   html: "template",
 };
-const MOTION_KEYS = ["item", "kind", "duration", "to", "from", "hold", "fps", "path", "record"];
+const MOTION_KEYS = ["item", "kind", "duration", "to", "from", "hold", "holdEnd", "fps", "realtime", "path", "record"];
 const RECIPE_KEYS = ["project", "defaults", "shots"];
 const DEFAULT_KEYS = ["themes", "ratio", "layout", "web", "backdrop"];
 

@@ -43,7 +43,7 @@ export async function openWebPage(
   src: WebSource,
   theme: Theme,
   dpr: number,
-  opts: { still: boolean },
+  opts: { still: boolean; skipScroll?: boolean },
 ): Promise<OpenedPage> {
   const [width, height] = parseSize(src.viewport ?? "1440x900");
   const scheme = resolveScheme(src.scheme, theme);
@@ -73,15 +73,17 @@ export async function openWebPage(
   });
 
   // Trigger lazy-loaded content and scroll-reveal animations, then return to the top.
-  await page.evaluate(async () => {
-    const step = window.innerHeight * 0.75;
-    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 120));
-    }
-    window.scrollTo(0, 0);
-  });
-  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+  if (!opts.skipScroll) {
+    await page.evaluate(async () => {
+      const step = window.innerHeight * 0.75;
+      for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      window.scrollTo(0, 0);
+    });
+    await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+  }
 
   for (const action of src.actions ?? []) await runAction(page, action);
   if (src.waitFor) await page.waitForSelector(src.waitFor, { timeout: 20_000 });

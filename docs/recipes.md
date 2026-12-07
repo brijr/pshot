@@ -230,10 +230,14 @@ Frame options (in the shot's `options`): `finish: black | silver` and `statusBar
 
 ```yaml
 motion: { kind: scroll, duration: 5, from: 0, to: "#work", hold: 1 }
+motion: { kind: record, hold: 0.35, holdEnd: 1.4 }
 ```
 
 On a web source, `scroll` records an eased scroll frame by frame, so there are no dropped frames, and
 composites it into the layout as 2400×1800, 60fps H.264. `to` and `from` take pixels, a selector, or `end`.
+`kind: record` records CSS/SVG/Web Animations on a `web`, `html`, or animated `.svg` `file` source
+deterministically frame-by-frame (auto-detecting duration when omitted, with `hold` before and `holdEnd`
+after; set `realtime: true` for JS/canvas motion).
 For `ios` and `mac` sources, `record: <seconds>` makes a real-time recording. `path:` composites an existing
 video. Keep scrolls short and slow: one section, four to six seconds.
 

@@ -77,6 +77,20 @@ describe("validateRecipe", () => {
     expect(warnings).toEqual(['shot "a" source: `component` and `selector` both set; `component` wins']);
   });
 
+  test("motion kind record accepts holdEnd and realtime", () => {
+    expect(
+      validateRecipe(
+        base([
+          {
+            id: "anim",
+            source: { type: "file", path: "mark-animated.svg", bare: true },
+            motion: { kind: "record", hold: 0.3, holdEnd: 1.2, realtime: false },
+          },
+        ]),
+      ),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
   test("every recipe in recipes/ is valid", () => {
     const dir = join(import.meta.dir, "..", "recipes");
     for (const f of readdirSync(dir).filter((f) => f.endsWith(".yaml"))) {

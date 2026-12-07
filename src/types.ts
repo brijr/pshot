@@ -145,16 +145,21 @@ export type LayoutKind =
 export interface Motion {
   /** Which source (index) gets motion; default 0. */
   item?: number;
-  /** "scroll": deterministic eased scroll of a web source. "video": use a recorded file. */
-  kind?: "scroll" | "video";
-  /** Seconds of movement (scroll) — holds are added on top. */
+  /** "scroll": deterministic eased scroll of a web source. "record": capture CSS/SVG/web animations. "video": use a recorded file. */
+  kind?: "scroll" | "record" | "video";
+  /** Seconds of movement (scroll) or animation length (record; auto-detected for CSS/Web Animations if omitted). */
   duration?: number;
   /** Scroll target: px, a selector, or "end". */
   to?: number | string;
   /** Start position: px or a selector. */
   from?: number | string;
+  /** Seconds to hold before the motion (and after, unless `holdEnd` is set). */
   hold?: number;
+  /** Seconds to hold after the motion ends (defaults to `hold`). */
+  holdEnd?: number;
   fps?: number;
+  /** Force real-time screencast capture instead of deterministic animation stepping for `kind: record`. */
+  realtime?: boolean;
   /** For kind: video — path to the recording (or recorded via `ios`/`mac` sources). */
   path?: string;
   /** Seconds to record for ios/mac sources. */

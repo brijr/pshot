@@ -17,16 +17,15 @@ function templatePath(name: string, baseDir?: string): string {
 }
 
 /**
- * Render an HTML template to PNG. {{key}} placeholders come from params, asset file URLs, and {{theme}};
- * {{json}} is all of them as JSON for template scripts.
+ * Open a rendered HTML template in a Playwright page (shared by still capture and motion recording).
  */
-export async function captureHtml(
+export async function openHtmlPage(
   src: HtmlSource,
   theme: Theme,
   dpr: number,
   assets: Record<string, string>,
   baseDir: string | undefined,
-  out: string,
+  opts: { reducedMotion?: "reduce" | "no-preference" } = {},
 ) {
   const tpl = templatePath(src.template, baseDir);
   const data: Record<string, unknown> = { ...src.params, ...assets, theme };
@@ -40,16 +39,37 @@ export async function captureHtml(
 
   const [width, height] = parseSize(src.viewport ?? "1200x800");
   const browser = await getBrowser();
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: src.dpr ?? dpr, colorScheme: theme });
+  const ctx = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: src.dpr ?? dpr,
+    colorScheme: theme,
+    reducedMotion: opts.reducedMotion ?? "no-preference",
+  });
   const page = await ctx.newPage();
+  await page.goto(pathToFileURL(file).href, { waitUntil: "networkidle" });
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+  });
+  return { page, close: () => ctx.close() };
+}
+
+/**
+ * Render an HTML template to PNG. {{key}} placeholders come from params, asset file URLs, and {{theme}};
+ * {{json}} is all of them as JSON for template scripts.
+ */
+export async function captureHtml(
+  src: HtmlSource,
+  theme: Theme,
+  dpr: number,
+  assets: Record<string, string>,
+  baseDir: string | undefined,
+  out: string,
+) {
+  const { page, close } = await openHtmlPage(src, theme, dpr, assets, baseDir);
   try {
-    await page.goto(pathToFileURL(file).href, { waitUntil: "networkidle" });
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
-    });
     await page.screenshot({ path: out, omitBackground: !!src.transparent });
   } finally {
-    await ctx.close();
+    await close();
   }
 }

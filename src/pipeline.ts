@@ -1,12 +1,13 @@
 import { existsSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { capture, captureVariant, resolvePath, ROOT } from "./capture";
 import { recordIos } from "./capture/ios";
 import { recordMac } from "./capture/mac";
 import { frameViewport } from "./compose/frames";
 import { COMPONENT_ZOOM, LAYOUTS } from "./compose/layouts";
 import { render, type QaNote, type RenderInput } from "./compose/render";
-import { composite, recordScroll } from "./motion";
+import { composite, recordAnimation, recordScroll } from "./motion";
 import { BASE_WIDTH, parseRatio, SCALE } from "./tokens";
 import type { Asset, Backdrop, BackdropValue, Recipe, ResolvedBackdrop, Shot, Source, Theme } from "./types";
 import { ensureDir, ensureParent, log } from "./util";
@@ -153,10 +154,26 @@ export async function runShot(recipe: Recipe, shot: Shot, o: RunOpts): Promise<S
         const p = resolvePath(m.path, recipe.dir);
         await Bun.write(video, Bun.file(p));
       } else if (!(o.reuse && existsSync(video))) {
-        if (src.type === "web") await recordScroll(src, theme, (src as any).dpr ?? Math.max(2, dprs[idx]!), m, video);
-        else if (src.type === "ios") await recordIos(src, theme, m.record ?? 6, video);
-        else if (src.type === "mac") await recordMac(src, m.record ?? 6, video);
-        else throw new Error(`Shot "${shot.id}": motion needs a web/ios/mac source or motion.path`);
+        if (src.type === "web" && m.kind === "record") {
+          await recordAnimation(src, theme, (src as any).dpr ?? Math.max(2, dprs[idx]!), m, video, { baseDir: recipe.dir, canvas });
+        } else if (src.type === "web") {
+          await recordScroll(src, theme, (src as any).dpr ?? Math.max(2, dprs[idx]!), m, video);
+        } else if (src.type === "html") {
+          const urls: Record<string, string> = {};
+          for (const [name, asset] of Object.entries(src.assets ?? {})) {
+            const a = await capture(asset, { project: recipe.project, key: `${shot.id}-${idx}-${name}`, theme, dpr: 2, reuse: true, baseDir: recipe.dir });
+            urls[name] = pathToFileURL(a.path).href;
+          }
+          await recordAnimation(src, theme, src.dpr ?? Math.max(2, dprs[idx]!), m, video, { assets: urls, baseDir: recipe.dir, canvas });
+        } else if (src.type === "file" && src.path.toLowerCase().endsWith(".svg")) {
+          await recordAnimation(src, theme, Math.max(2, dprs[idx]!), m, video, { baseDir: recipe.dir, canvas });
+        } else if (src.type === "ios") {
+          await recordIos(src, theme, m.record ?? 6, video);
+        } else if (src.type === "mac") {
+          await recordMac(src, m.record ?? 6, video);
+        } else {
+          throw new Error(`Shot "${shot.id}": motion needs a web/html/svg/ios/mac source or motion.path`);
+        }
       }
       const ms = SCALE.motion;
       const input: RenderInput = { layout, theme, W, H, scale: ms, frameOpts, canvas, backdrop };
