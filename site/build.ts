@@ -34,10 +34,19 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>pshot · product shots of your work</title>
 <meta name="description" content="Product shots of your work, made by your AI agent.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pshot.dev">
 <meta property="og:title" content="pshot">
 <meta property="og:description" content="Product shots of your work, made by your AI agent.">
-<meta property="og:image" content="https://pshot.dev/contact-sheet.png">
+<meta property="og:image" content="https://pshot.dev/og.png">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="A pshot contact sheet: a close-up on a painting backdrop, a MacBook and iPhone, a brand color field, and frames from two product videos and an animated logo.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="pshot">
+<meta name="twitter:description" content="Product shots of your work, made by your AI agent.">
+<meta name="twitter:image" content="https://pshot.dev/og.png">
+<meta name="twitter:image:alt" content="A pshot contact sheet: a close-up on a painting backdrop, a MacBook and iPhone, a brand color field, and frames from two product videos and an animated logo.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230A0A0A'/><text x='16' y='22' font-family='monospace' font-size='18' fill='%23FAFAFA' text-anchor='middle'>p</text></svg>">
 <style>
   :root { --bg: #FAFAFA; --fg: #0A0A0A; --dim: #6b6b6b; --line: rgba(0,0,0,.1); --code: rgba(0,0,0,.045); color-scheme: light dark; }

@@ -2,11 +2,11 @@
 
 Product shots of your work, made by your AI agent. [pshot.dev](https://pshot.dev)
 
-[![A pshot contact sheet: product shots of websites and apps in dark and light, unframed, close-up, and on Apple devices.](site/assets/contact-sheet.webp)](site/assets/contact-sheet.png)
+[![A pshot contact sheet: a close-up on a painting backdrop, a MacBook and iPhone, an iPhone on a painting, Bodo cards, Shape brand sheets, and frames from a product video and an animated logo.](site/assets/contact-sheet.webp)](site/assets/contact-sheet.png)
 
 pshot captures websites, local dev servers, Figma frames, and Mac/iOS apps, then composes them into
-high-resolution product shots, short scroll videos, and choreographed product videos. It's opinionated on purpose: near-black and
-off-white canvases, 4:3 at 3200×2400, every shot in both dark and light, minimal framing or real Apple
+high-resolution product shots, short scroll videos, recorded web animations, and choreographed product videos. It's opinionated on purpose: near-black and
+off-white canvases (or a painting behind the work), 4:3 at 3200×2400, every shot in both dark and light, minimal framing or real Apple
 device frames, and never an upscaled pixel. It's built to be driven by an AI agent (it ships a Claude Code
 skill), and works just as well by hand.
 
@@ -104,10 +104,24 @@ shots:
     source: { type: web, frame: iphone }
     layout: single
     motion: { kind: scroll, duration: 5, to: "#work" }
+
+  # A CSS or SVG animation (here, a logo reveal), recorded frame by frame.
+  - id: logo
+    source: { type: file, path: ./logo.svg }
+    layout: single
+    motion: { kind: record, hold: 0.35, holdEnd: 1.4 }
+
+  # Any shot can sit on a painting or photo instead of the plain canvas.
+  - id: hero
+    source: { type: web, frame: macbook }
+    layout: single
+    options: { backdrop: ./painting.jpg }
 ```
 
 **Layouts:** `single`, `detail`, `bleed`, `duo`, `row`, `grid`, `stagger`.
 **Frames:** `iphone`, `ipad`, `macbook`, `display`.
+**Motion:** `scroll` for a page, `record` for CSS, SVG, and Web Animations on a `web`, `html`, or `.svg`
+source (add `realtime: true` for JS or canvas motion).
 
 Device screens are always filled exactly, and nothing is ever upscaled: web captures re-render at the
 density each layout needs, and QA flags anything that would be soft or cropped.
