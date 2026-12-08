@@ -12,6 +12,8 @@ const SITE = import.meta.dir;
 const ROOT = join(SITE, "..");
 const DIST = join(SITE, "dist");
 
+const copyBtn = `<button class="copy" type="button" aria-label="Copy code" title="Copy"><svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/></svg><svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.2 11.7 13 4.8"/></svg></button>`;
+
 const readme = await Bun.file(join(ROOT, "README.md")).text();
 // The README's own image paths point into site/assets; on the site they're served from the root.
 const body = Bun.markdown.html(
@@ -25,6 +27,19 @@ const body = Bun.markdown.html(
   .replace(
     /<a href="https:\/\/pshot\.dev(\/[\w-]+\.mp4)"><img src="([^"]+)" alt="([^"]*)" \/><\/a>/g,
     '<video src="$1" poster="$2" aria-label="$3" autoplay muted loop playsinline preload="auto"></video>',
+  )
+  // Wrap code blocks with a copy button: inline on single-line commands, subtle header on multi-line blocks.
+  .replace(
+    /<pre><code(?: class="language-([^"]+)")?>([\s\S]*?)<\/code><\/pre>/g,
+    (_, lang: string | undefined, inner: string) => {
+      const multiline = inner.trimEnd().includes("\n");
+      const cls = lang ? ` class="language-${lang}"` : "";
+      if (!multiline) {
+        return `<div class="code-block single"><pre><code${cls}>${inner}</code></pre>${copyBtn}</div>`;
+      }
+      const label = lang ? `<span class="code-lang">${lang}</span>` : "<span></span>";
+      return `<div class="code-block"><div class="code-head">${label}${copyBtn}</div><pre><code${cls}>${inner}</code></pre></div>`;
+    },
   );
 
 const html = `<!doctype html>
@@ -71,6 +86,30 @@ const html = `<!doctype html>
   code { font: inherit; background: var(--code); padding: .1em .35em; border-radius: 3px; }
   pre { background: var(--code); padding: 14px 16px; border-radius: 4px; overflow-x: auto; margin: 0 0 1.4em; line-height: 1.6; }
   pre code { background: none; padding: 0; }
+  .code-block { background: var(--code); border-radius: 4px; margin: 0 0 1.4em; overflow: hidden; }
+  .code-block pre { background: none; margin: 0; border-radius: 0; }
+  .code-block.single { display: flex; align-items: center; gap: 12px; padding-right: 11px; }
+  .code-block.single pre { flex: 1; min-width: 0; padding: 14px 4px 14px 16px; }
+  .code-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 11px 6px 16px; border-bottom: 1px solid var(--line);
+  }
+  .code-lang { font-size: 12px; color: var(--dim); user-select: none; }
+  .copy {
+    flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; padding: 0;
+    color: var(--dim); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 4px;
+    cursor: pointer; user-select: none;
+    transition: color .12s ease, border-color .12s ease;
+  }
+  .copy svg { display: block; }
+  .copy .icon-check { display: none; }
+  .copy[data-copied] .icon-copy { display: none; }
+  .copy[data-copied] .icon-check { display: block; }
+  .copy:hover, .copy:focus-visible { color: var(--fg); border-color: color-mix(in srgb, var(--fg) 30%, transparent); outline: none; }
+  .copy[data-copied] { color: var(--fg); border-color: color-mix(in srgb, var(--fg) 30%, transparent); }
   p:has(> a > img), p:has(> video) { margin: 2.6em -12ch 3em; }
   p img, p video { display: block; width: 100%; height: auto; border-radius: 4px; outline: 1px solid var(--line); }
   blockquote { margin: 0 0 1.2em; padding-left: 2ch; border-left: 1px solid var(--line); color: var(--dim); }
@@ -85,6 +124,31 @@ const html = `<!doctype html>
 ${body}
 </main>
 <footer><a href="https://github.com/brijr/pshot">github.com/brijr/pshot</a> · MIT</footer>
+<script>
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".copy");
+  if (!btn) return;
+  const code = btn.closest(".code-block")?.querySelector("pre code");
+  if (!code) return;
+  const text = code.textContent.replace(/\\n$/, "");
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = Object.assign(document.createElement("textarea"), { value: text, style: "position:fixed;opacity:0" });
+    document.body.append(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  clearTimeout(btn._t);
+  btn.dataset.copied = "";
+  btn.setAttribute("aria-label", "Copied");
+  btn._t = setTimeout(() => {
+    delete btn.dataset.copied;
+    btn.setAttribute("aria-label", "Copy code");
+  }, 1400);
+});
+</script>
 </body>
 </html>
 `;
